@@ -25,6 +25,8 @@ When switching between AI Coding Agents on the same repository — e.g. designin
 - Every client connects to the **same 6 read-only MCP tools**.
 - Ask your new agent *"Pick up where I left off on this project in Codex"* and it locates the project's sessions in milliseconds, reads pure user/assistant dialog live from the original files, and hands off a clean, budgeted context pack.
 
+> **Prefer a zero-overhead Agent Skill instead of an always-on MCP server?** Check out the standalone **[AgentHistorySkill](https://github.com/luo0629/AgentHistorySkill)** — bundled as a single zero-dependency script, installable in one command via `npx skills add luo0629/AgentHistorySkill`.
+
 ---
 
 ## Architecture
@@ -203,6 +205,18 @@ npx -y agent-history-mcp@latest search "VideoPipeline" --project "/my/app"  # Lo
 npx -y agent-history-mcp@latest handoff "/my/app" --exclude claude          # Preview handoff context pack
 npx -y agent-history-mcp@latest print-config                                # Print ready-to-paste client configs
 ```
+
+## Related Project: AgentHistorySkill
+
+If you use agents that support the **Agent Skills** standard (Claude Code, Codex CLI, Cursor, Antigravity, Pi, OpenCode, etc.) and prefer **zero always-on MCP tool schema overhead** with a built-in handoff workflow, try the standalone **[AgentHistorySkill](https://github.com/luo0629/AgentHistorySkill)** (single-file zero-dependency engine with isolated storage under `~/.agent-history-skill/`):
+
+```bash
+npx skills add luo0629/AgentHistorySkill
+```
+
+| When to choose | AgentHistoryMCP (this repo) | [AgentHistorySkill](https://github.com/luo0629/AgentHistorySkill) |
+| :--- | :--- | :--- |
+| **Best for** | Clients without shell access, `readOnlyHint` auto-approval, or MCP-only setups | Progressive disclosure (zero idle context cost) and built-in handoff SOP |
 
 ## License
 

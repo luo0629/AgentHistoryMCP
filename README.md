@@ -26,6 +26,8 @@
 - 所有客户端接入**同一套 6 个只读 MCP 工具**，无需为每个工具单独配置同步脚本。
 - 切换工具后只需一句：**“接手我刚才在 Codex 里关于这个项目的工作继续开发”**，当前 Agent 即可毫秒级定位项目关联文件，现场直读最新纯对话，无缝续写。
 
+> **偏好零常驻 MCP 开销的 Skill 形态？** 查看独立项目 **[AgentHistorySkill](https://github.com/luo0629/AgentHistorySkill)** —— 打包为单文件零依赖本地引擎，支持 `npx skills add luo0629/AgentHistorySkill` 一键安装。
+
 ---
 
 ## 架构一览
@@ -262,6 +264,18 @@ npm run typecheck   # TypeScript 严格类型检查
 npm run build       # 编译输出 dist/
 npm test            # 运行 25 项单元与真实 STDIO MCP 集成测试
 ```
+
+## 相关项目：AgentHistorySkill
+
+如果你使用支持 Agent Skills 的工具（如 Claude Code、Codex CLI、Cursor、Antigravity、Pi、OpenCode 等），且希望**平时零常驻工具 Schema 占用**并内置跨工具交接 SOP，可以使用独立发布的 **[AgentHistorySkill](https://github.com/luo0629/AgentHistorySkill)**（单文件自包含引擎，零 `npm install`，数据目录完全独立于 `~/.agent-history-skill/`）：
+
+```bash
+npx skills add luo0629/AgentHistorySkill
+```
+
+| 选型建议 | AgentHistoryMCP（本项目） | [AgentHistorySkill](https://github.com/luo0629/AgentHistorySkill) |
+| :--- | :--- | :--- |
+| **适用场景** | 无 Shell 权限、希望 `readOnlyHint` 免终端审批弹窗、或仅支持 MCP 的客户端 | 追求零常驻上下文占用、希望内置交接 SOP 与一键 Skill 分发的工具 |
 
 ## License
 
