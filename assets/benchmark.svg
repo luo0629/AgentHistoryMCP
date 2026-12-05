@@ -1,75 +1,88 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 270" width="960" height="270" role="img" aria-label="AgentHistoryMCP Real-World Benchmark Improvements">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 284" width="960" height="284" role="img" aria-label="AgentHistoryMCP Real-World Benchmark">
   <defs>
-    <linearGradient id="bgBench" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#0b1120"/>
-      <stop offset="100%" stop-color="#111827"/>
+    <linearGradient id="bgLight" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#f8fafc"/>
     </linearGradient>
-    <linearGradient id="barCyan" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#38bdf8"/>
-      <stop offset="100%" stop-color="#22d3ee"/>
+    <linearGradient id="fillBlue" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
     </linearGradient>
-    <linearGradient id="barGreen" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#34d399"/>
-      <stop offset="100%" stop-color="#10b981"/>
+    <linearGradient id="fillGreen" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#34d399"/>
     </linearGradient>
-    <linearGradient id="barPurple" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#a78bfa"/>
-      <stop offset="100%" stop-color="#818cf8"/>
+    <linearGradient id="fillViolet" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#7c3aed"/>
+      <stop offset="100%" stop-color="#a78bfa"/>
     </linearGradient>
+    <filter id="softElev" x="-4%" y="-6%" width="108%" height="118%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#0f172a" flood-opacity="0.06"/>
+      <feDropShadow dx="0" dy="1" stdDeviation="2" flood-color="#0f172a" flood-opacity="0.03"/>
+    </filter>
   </defs>
 
   <style>
-    .font { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+    .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; }
     .mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; }
   </style>
 
   <!-- Canvas -->
-  <rect x="0" y="0" width="960" height="270" rx="16" fill="url(#bgBench)"/>
-  <rect x="0.75" y="0.75" width="958.5" height="268.5" rx="15.5" fill="none" stroke="#1e293b" stroke-width="1.5"/>
+  <rect x="0" y="0" width="960" height="284" rx="18" fill="url(#bgLight)"/>
+  <rect x="0.75" y="0.75" width="958.5" height="282.5" rx="17.5" fill="none" stroke="#e2e8f0" stroke-width="1.5"/>
 
   <!-- Header -->
-  <text x="36" y="38" class="font" fill="#f8fafc" font-size="15.5" font-weight="700">Real-World Benchmark: Schema v2 (Message Copy) vs. v3 (Catalog + Live Read)</text>
-  <text x="36" y="58" class="mono" fill="#64748b" font-size="11">Local dataset: 1,540 session files across 6 active tools · 1.7 GB Codex JSONL/ZST · 965 MB Cursor state.vscdb</text>
+  <text x="36" y="40" class="sans" fill="#0f172a" font-size="16" font-weight="700">真实本机实测：Schema v2（全量副本）vs. Schema v3（项目卡片 + 现场直读）</text>
+  <text x="36" y="61" class="mono" fill="#64748b" font-size="11.2">样本规模：1,540 个会话文件（6 个活跃工具）· 1.7 GB Codex JSONL/ZST · 965 MB Cursor state.vscdb</text>
 
   <!-- CARD 1: Sync Throughput -->
-  <rect x="36" y="78" width="286" height="164" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.2"/>
-  <text x="56" y="104" class="mono" fill="#7dd3fc" font-size="11" font-weight="600">SYNC THROUGHPUT</text>
-  <text x="56" y="144" class="font" fill="#38bdf8" font-size="34" font-weight="800">3.3×</text>
-  <text x="140" y="140" class="font" fill="#94a3b8" font-size="12">faster indexing</text>
+  <rect x="36" y="82" width="284" height="174" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2" filter="url(#softElev)"/>
+  <rect x="36" y="82" width="284" height="4" rx="2" fill="url(#fillBlue)"/>
+  <rect x="56" y="100" width="92" height="20" rx="10" fill="#eff6ff"/>
+  <text x="102" y="114" text-anchor="middle" class="sans" fill="#1d4ed8" font-size="11" font-weight="600">冷启动同步吞吐</text>
 
-  <text x="56" y="172" class="mono" fill="#64748b" font-size="10.5">v2: 10 files / 10.8s</text>
-  <rect x="56" y="179" width="246" height="8" rx="4" fill="#1e293b"/>
-  <rect x="56" y="179" width="74" height="8" rx="4" fill="#475569"/>
+  <text x="56" y="158" class="sans" fill="#2563eb" font-size="36" font-weight="800">3.3×</text>
+  <text x="142" y="153" class="sans" fill="#64748b" font-size="12.5">同步效率提升</text>
 
-  <text x="56" y="206" class="mono" fill="#e0f2fe" font-size="10.5">v3: 33 files / 6.0s (105 sessions)</text>
-  <rect x="56" y="213" width="246" height="8" rx="4" fill="#1e293b"/>
-  <rect x="56" y="213" width="246" height="8" rx="4" fill="url(#barCyan)"/>
+  <text x="56" y="185" class="mono" fill="#64748b" font-size="10.8">v2: 10 files / 10.8s</text>
+  <rect x="56" y="192" width="244" height="9" rx="4.5" fill="#f1f5f9"/>
+  <rect x="56" y="192" width="74" height="9" rx="4.5" fill="#cbd5e1"/>
 
-  <!-- CARD 2: Noise Reduction -->
-  <rect x="337" y="78" width="286" height="164" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.2"/>
-  <text x="357" y="104" class="mono" fill="#6ee7b7" font-size="11" font-weight="600">CURSOR NOISE REDUCTION</text>
-  <text x="357" y="144" class="font" fill="#34d399" font-size="34" font-weight="800">-78.3%</text>
-  <text x="488" y="140" class="font" fill="#94a3b8" font-size="12">less bloat</text>
+  <text x="56" y="220" class="mono" fill="#1e3a8a" font-size="10.8" font-weight="600">v3: 33 files / 6.0s (105 sessions)</text>
+  <rect x="56" y="227" width="244" height="9" rx="4.5" fill="#f1f5f9"/>
+  <rect x="56" y="227" width="244" height="9" rx="4.5" fill="url(#fillBlue)"/>
 
-  <text x="357" y="172" class="mono" fill="#64748b" font-size="10.5">v2: 15,569 msgs (incl. tool_result)</text>
-  <rect x="357" y="179" width="246" height="8" rx="4" fill="#1e293b"/>
-  <rect x="357" y="179" width="246" height="8" rx="4" fill="#475569"/>
+  <!-- CARD 2: Cursor Noise Reduction -->
+  <rect x="338" y="82" width="284" height="174" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2" filter="url(#softElev)"/>
+  <rect x="338" y="82" width="284" height="4" rx="2" fill="url(#fillGreen)"/>
+  <rect x="358" y="100" width="118" height="20" rx="10" fill="#ecfdf5"/>
+  <text x="417" y="114" text-anchor="middle" class="sans" fill="#047857" font-size="11" font-weight="600">Cursor 消息信噪比</text>
 
-  <text x="357" y="206" class="mono" fill="#d1fae5" font-size="10.5">v3: 3,372 pure dialog turns (92 chats)</text>
-  <rect x="357" y="213" width="246" height="8" rx="4" fill="#1e293b"/>
-  <rect x="357" y="213" width="54" height="8" rx="4" fill="url(#barGreen)"/>
+  <text x="358" y="158" class="sans" fill="#059669" font-size="36" font-weight="800">-78.3%</text>
+  <text x="492" y="153" class="sans" fill="#64748b" font-size="12.5">剔除冗余噪音</text>
+
+  <text x="358" y="185" class="mono" fill="#64748b" font-size="10.8">v2: 15,569 msgs (含 tool_result)</text>
+  <rect x="358" y="192" width="244" height="9" rx="4.5" fill="#f1f5f9"/>
+  <rect x="358" y="192" width="244" height="9" rx="4.5" fill="#cbd5e1"/>
+
+  <text x="358" y="220" class="mono" fill="#065f46" font-size="10.8" font-weight="600">v3: 3,372 pure dialog (92 chats)</text>
+  <rect x="358" y="227" width="244" height="9" rx="4.5" fill="#f1f5f9"/>
+  <rect x="358" y="227" width="54" height="9" rx="4.5" fill="url(#fillGreen)"/>
 
   <!-- CARD 3: 965 MB SQLite Optimization -->
-  <rect x="638" y="78" width="286" height="164" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.2"/>
-  <text x="658" y="104" class="mono" fill="#c4b5fd" font-size="11" font-weight="600">965 MB CURSOR DB ACCESS</text>
-  <text x="658" y="144" class="font" fill="#a78bfa" font-size="34" font-weight="800">O(1)</text>
-  <text x="738" y="140" class="font" fill="#94a3b8" font-size="12">single-session read</text>
+  <rect x="640" y="82" width="284" height="174" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2" filter="url(#softElev)"/>
+  <rect x="640" y="82" width="284" height="4" rx="2" fill="url(#fillViolet)"/>
+  <rect x="660" y="100" width="136" height="20" rx="10" fill="#f5f3ff"/>
+  <text x="728" y="114" text-anchor="middle" class="sans" fill="#6d28d9" font-size="11" font-weight="600">965 MB SQLite 直读</text>
 
-  <text x="658" y="172" class="mono" fill="#64748b" font-size="10.5">Before: LIKE full-scan (&gt;30s timeout)</text>
-  <rect x="658" y="179" width="246" height="8" rx="4" fill="#1e293b"/>
-  <rect x="658" y="179" width="246" height="8" rx="4" fill="#475569"/>
+  <text x="660" y="158" class="sans" fill="#7c3aed" font-size="36" font-weight="800">O(1)</text>
+  <text x="742" y="153" class="sans" fill="#64748b" font-size="12.5">单会话精准直读</text>
 
-  <text x="658" y="206" class="mono" fill="#ede9fe" font-size="10.5">After: B-Tree range scan + 0 msg copies</text>
-  <rect x="658" y="213" width="246" height="8" rx="4" fill="#1e293b"/>
-  <rect x="658" y="213" width="28" height="8" rx="4" fill="url(#barPurple)"/>
+  <text x="660" y="185" class="mono" fill="#64748b" font-size="10.8">Before: LIKE 全表扫描 (&gt;30s 超时)</text>
+  <rect x="660" y="192" width="244" height="9" rx="4.5" fill="#f1f5f9"/>
+  <rect x="660" y="192" width="244" height="9" rx="4.5" fill="#cbd5e1"/>
+
+  <text x="660" y="220" class="mono" fill="#4c1d95" font-size="10.8" font-weight="600">After: B-Tree 范围索引 + 零正文副本</text>
+  <rect x="660" y="227" width="244" height="9" rx="4.5" fill="#f1f5f9"/>
+  <rect x="660" y="227" width="26" height="9" rx="4.5" fill="url(#fillViolet)"/>
 </svg>

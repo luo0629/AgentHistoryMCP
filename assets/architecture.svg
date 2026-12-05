@@ -1,173 +1,246 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" role="img" aria-label="AgentHistoryMCP Architecture Diagram">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 590" width="960" height="590" role="img" aria-label="AgentHistoryMCP Architecture">
   <defs>
-    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#0b1120"/>
-      <stop offset="100%" stop-color="#111827"/>
+    <!-- Soft bright canvas -->
+    <linearGradient id="canvasBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="55%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#f1f5f9"/>
     </linearGradient>
-    <linearGradient id="serverGrad" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#172554" stop-opacity="0.55"/>
-      <stop offset="100%" stop-color="#0f172a" stop-opacity="0.9"/>
+
+    <!-- Subtle radial ambient glows -->
+    <radialGradient id="glowBlue" cx="15%" cy="10%" r="45%">
+      <stop offset="0%" stop-color="#dbeafe" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#dbeafe" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowViolet" cx="88%" cy="22%" r="40%">
+      <stop offset="0%" stop-color="#ede9fe" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#ede9fe" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Server main glass card -->
+    <linearGradient id="serverShell" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#eff6ff"/>
+      <stop offset="50%" stop-color="#f5f3ff"/>
+      <stop offset="100%" stop-color="#f0fdfa"/>
     </linearGradient>
-    <linearGradient id="accentBlue" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#38bdf8"/>
-      <stop offset="100%" stop-color="#818cf8"/>
+
+    <!-- Bottom storage cards -->
+    <linearGradient id="mintCard" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ecfdf5"/>
+      <stop offset="100%" stop-color="#ffffff"/>
     </linearGradient>
-    <linearGradient id="accentGreen" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#34d399"/>
-      <stop offset="100%" stop-color="#10b981"/>
+    <linearGradient id="amberCard" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fffbeb"/>
+      <stop offset="100%" stop-color="#ffffff"/>
     </linearGradient>
-    <linearGradient id="accentAmber" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#fbbf24"/>
-      <stop offset="100%" stop-color="#f59e0b"/>
+
+    <!-- Accent strips -->
+    <linearGradient id="stripBlue" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
     </linearGradient>
-    <filter id="softShadow" x="-5%" y="-5%" width="110%" height="110%">
-      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.35"/>
+    <linearGradient id="stripGreen" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#34d399"/>
+    </linearGradient>
+    <linearGradient id="stripViolet" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#7c3aed"/>
+      <stop offset="100%" stop-color="#a78bfa"/>
+    </linearGradient>
+    <linearGradient id="stripAmber" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#d97706"/>
+      <stop offset="100%" stop-color="#fbbf24"/>
+    </linearGradient>
+
+    <!-- Dot grid pattern -->
+    <pattern id="dotGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#cbd5e1" opacity="0.45"/>
+    </pattern>
+
+    <!-- Soft elevation shadows -->
+    <filter id="cardShadow" x="-4%" y="-6%" width="108%" height="118%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#0f172a" flood-opacity="0.06"/>
+      <feDropShadow dx="0" dy="1" stdDeviation="2" flood-color="#0f172a" flood-opacity="0.04"/>
     </filter>
-    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    <filter id="pillShadow" x="-6%" y="-12%" width="112%" height="130%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.06"/>
+    </filter>
+
+    <!-- Arrowheads -->
+    <marker id="arrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#3b82f6"/>
     </marker>
-    <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    <marker id="arrGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#10b981"/>
     </marker>
-    <marker id="arrowAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    <marker id="arrAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#f59e0b"/>
     </marker>
   </defs>
 
   <style>
-    .font { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+    .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; }
     .mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; }
   </style>
 
   <!-- Outer Canvas -->
-  <rect x="0" y="0" width="960" height="560" rx="16" fill="url(#bgGrad)"/>
-  <rect x="0.75" y="0.75" width="958.5" height="558.5" rx="15.5" fill="none" stroke="#1e293b" stroke-width="1.5"/>
+  <rect x="0" y="0" width="960" height="590" rx="18" fill="url(#canvasBg)"/>
+  <rect x="0" y="0" width="960" height="590" rx="18" fill="url(#dotGrid)"/>
+  <rect x="0" y="0" width="960" height="590" rx="18" fill="url(#glowBlue)"/>
+  <rect x="0" y="0" width="960" height="590" rx="18" fill="url(#glowViolet)"/>
+  <rect x="0.75" y="0.75" width="958.5" height="588.5" rx="17.5" fill="none" stroke="#e2e8f0" stroke-width="1.5"/>
 
-  <!-- Subtle Background Grid Dots -->
-  <g fill="#334155" opacity="0.28">
-    <circle cx="32" cy="32" r="1.2"/><circle cx="928" cy="32" r="1.2"/>
-    <circle cx="32" cy="528" r="1.2"/><circle cx="928" cy="528" r="1.2"/>
+  <!-- Top Header -->
+  <g transform="translate(38, 22)">
+    <rect x="0" y="0" width="28" height="28" rx="8" fill="url(#stripBlue)"/>
+    <!-- Interlocking link icon -->
+    <path d="M10.5 17.5 L17.5 10.5 M12.5 9.5 H16.5 A2.5 2.5 0 0 1 19 12 V14 M15.5 18.5 H11.5 A2.5 2.5 0 0 1 9 16 V14" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+    <text x="38" y="19" class="sans" fill="#0f172a" font-size="16" font-weight="700">AgentHistoryMCP 系统架构</text>
   </g>
-
-  <!-- Header -->
-  <text x="40" y="38" class="font" fill="#f8fafc" font-size="16" font-weight="700" letter-spacing="0.3">AgentHistoryMCP Architecture</text>
-  <text x="920" y="38" text-anchor="end" class="mono" fill="#64748b" font-size="11.5">STDIO MCP · Read-Only Live Dialog · Zero Native Deps</text>
+  <rect x="670" y="23" width="252" height="24" rx="12" fill="#ffffff" stroke="#e2e8f0"/>
+  <circle cx="684" cy="35" r="4" fill="#10b981"/>
+  <text x="695" y="39" class="mono" fill="#475569" font-size="11">Local STDIO · Live Read · Zero Copy</text>
 
   <!-- LAYER 1: MCP CLIENTS -->
-  <rect x="40" y="56" width="880" height="74" rx="12" fill="#0f172a" stroke="#334155" stroke-width="1.2" filter="url(#softShadow)"/>
-  <text x="58" y="77" class="mono" fill="#94a3b8" font-size="11" font-weight="600">MCP CLIENTS (CONNECT ANY TOOL TO ONE LOCAL SERVER)</text>
+  <rect x="38" y="64" width="884" height="76" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2" filter="url(#cardShadow)"/>
+  <text x="58" y="86" class="sans" fill="#64748b" font-size="11.5" font-weight="600">任意 MCP 客户端（所有工具共享同一套本地入口）</text>
 
-  <!-- Client Pills -->
-  <g class="font" font-size="12" font-weight="600">
-    <rect x="58"  y="88" width="106" height="28" rx="14" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.5"/>
-    <text x="111" y="106" text-anchor="middle" fill="#e0f2fe">Codex CLI</text>
+  <g class="sans" font-size="12" font-weight="600" filter="url(#pillShadow)">
+    <rect x="58"  y="97" width="106" height="30" rx="15" fill="#f8fafc" stroke="#cbd5e1"/>
+    <circle cx="74" cy="112" r="4" fill="#3b82f6"/>
+    <text x="118" y="116" text-anchor="middle" fill="#1e293b">Codex CLI</text>
 
-    <rect x="174" y="88" width="114" height="28" rx="14" fill="#1e293b" stroke="#818cf8" stroke-opacity="0.5"/>
-    <text x="231" y="106" text-anchor="middle" fill="#e0e7ff">Claude Code</text>
+    <rect x="174" y="97" width="116" height="30" rx="15" fill="#f8fafc" stroke="#cbd5e1"/>
+    <circle cx="190" cy="112" r="4" fill="#f97316"/>
+    <text x="238" y="116" text-anchor="middle" fill="#1e293b">Claude Code</text>
 
-    <rect x="298" y="88" width="90"  height="28" rx="14" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.5"/>
-    <text x="343" y="106" text-anchor="middle" fill="#e0f2fe">Cursor</text>
+    <rect x="300" y="97" width="94"  height="30" rx="15" fill="#f8fafc" stroke="#cbd5e1"/>
+    <circle cx="316" cy="112" r="4" fill="#6366f1"/>
+    <text x="352" y="116" text-anchor="middle" fill="#1e293b">Cursor</text>
 
-    <rect x="398" y="88" width="108" height="28" rx="14" fill="#1e293b" stroke="#818cf8" stroke-opacity="0.5"/>
-    <text x="452" y="106" text-anchor="middle" fill="#e0e7ff">Gemini CLI</text>
+    <rect x="404" y="97" width="110" height="30" rx="15" fill="#f8fafc" stroke="#cbd5e1"/>
+    <circle cx="420" cy="112" r="4" fill="#0ea5e9"/>
+    <text x="465" y="116" text-anchor="middle" fill="#1e293b">Gemini CLI</text>
 
-    <rect x="516" y="88" width="112" height="28" rx="14" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.5"/>
-    <text x="572" y="106" text-anchor="middle" fill="#e0f2fe">Antigravity</text>
+    <rect x="524" y="97" width="114" height="30" rx="15" fill="#f8fafc" stroke="#cbd5e1"/>
+    <circle cx="540" cy="112" r="4" fill="#8b5cf6"/>
+    <text x="587" y="116" text-anchor="middle" fill="#1e293b">Antigravity</text>
 
-    <rect x="638" y="88" width="124" height="28" rx="14" fill="#1e293b" stroke="#818cf8" stroke-opacity="0.5"/>
-    <text x="700" y="106" text-anchor="middle" fill="#e0e7ff">Pi / OpenCode</text>
+    <rect x="648" y="97" width="124" height="30" rx="15" fill="#f8fafc" stroke="#cbd5e1"/>
+    <circle cx="664" cy="112" r="4" fill="#10b981"/>
+    <text x="716" y="116" text-anchor="middle" fill="#1e293b">Pi / OpenCode</text>
 
-    <rect x="772" y="88" width="130" height="28" rx="14" fill="#1e293b" stroke="#475569"/>
-    <text x="837" y="106" text-anchor="middle" fill="#cbd5e1">Cline / Kiro / +8</text>
+    <rect x="782" y="97" width="120" height="30" rx="15" fill="#eff6ff" stroke="#bfdbfe"/>
+    <text x="842" y="116" text-anchor="middle" fill="#2563eb">Cline / Kiro +8</text>
   </g>
 
-  <!-- Connector 1: Clients <-> Server -->
-  <line x1="480" y1="132" x2="480" y2="168" stroke="#38bdf8" stroke-width="2" marker-start="url(#arrowBlue)" marker-end="url(#arrowBlue)"/>
-  <rect x="392" y="139" width="176" height="20" rx="10" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
-  <text x="480" y="153" text-anchor="middle" class="mono" fill="#e0f2fe" font-size="10.5" font-weight="600">MCP JSON-RPC (STDIO)</text>
+  <!-- Connector 1 -->
+  <line x1="480" y1="142" x2="480" y2="180" stroke="#3b82f6" stroke-width="2" marker-start="url(#arrBlue)" marker-end="url(#arrBlue)"/>
+  <rect x="386" y="150" width="188" height="22" rx="11" fill="#eff6ff" stroke="#93c5fd" stroke-width="1"/>
+  <text x="480" y="165" text-anchor="middle" class="mono" fill="#1d4ed8" font-size="11" font-weight="600">MCP JSON-RPC · STDIO</text>
 
-  <!-- LAYER 2: AGENTHISTORYMCP SERVER -->
-  <rect x="40" y="172" width="880" height="236" rx="14" fill="url(#serverGrad)" stroke="url(#accentBlue)" stroke-width="1.5" filter="url(#softShadow)"/>
-  <text x="58" y="196" class="font" fill="#f8fafc" font-size="13.5" font-weight="700">AgentHistoryMCP Server</text>
-  <text x="902" y="196" text-anchor="end" class="mono" fill="#7dd3fc" font-size="11">npx -y agent-history-mcp</text>
+  <!-- LAYER 2: SERVER MAIN SHELL -->
+  <rect x="38" y="184" width="884" height="248" rx="16" fill="url(#serverShell)" stroke="#bfdbfe" stroke-width="1.5" filter="url(#cardShadow)"/>
+  <text x="58" y="209" class="sans" fill="#1e3a8a" font-size="14" font-weight="700">AgentHistoryMCP Server</text>
+  <rect x="734" y="193" width="168" height="22" rx="11" fill="#ffffff" stroke="#bfdbfe"/>
+  <text x="818" y="208" text-anchor="middle" class="mono" fill="#2563eb" font-size="11" font-weight="600">npx -y agent-history-mcp</text>
 
   <!-- Sub-layer 2A: 6 Unified Tools -->
-  <rect x="58" y="208" width="844" height="54" rx="10" fill="#0f172a" stroke="#1e3a8a" stroke-width="1"/>
-  <text x="74" y="226" class="mono" fill="#93c5fd" font-size="10.5" font-weight="600">6 UNIFIED READ-ONLY MCP TOOLS</text>
-  <g class="mono" font-size="11">
-    <rect x="74"  y="233" width="160" height="22" rx="6" fill="#172554" stroke="#38bdf8" stroke-width="0.9"/>
-    <text x="154" y="248" text-anchor="middle" fill="#e0f2fe">get_handoff_context</text>
+  <rect x="58" y="222" width="844" height="58" rx="11" fill="#ffffff" stroke="#dbeafe" stroke-width="1.1"/>
+  <text x="74" y="241" class="sans" fill="#475569" font-size="11" font-weight="600">6 个统一只读 MCP 工具（低 Token 占用，全客户端复用）</text>
+  <g class="mono" font-size="11" font-weight="600">
+    <rect x="74"  y="249" width="164" height="23" rx="7" fill="#2563eb"/>
+    <text x="156" y="264" text-anchor="middle" fill="#ffffff">get_handoff_context</text>
 
-    <rect x="242" y="233" width="122" height="22" rx="6" fill="#1e293b"/>
-    <text x="303" y="248" text-anchor="middle" fill="#cbd5e1">search_history</text>
+    <rect x="246" y="249" width="122" height="23" rx="7" fill="#f1f5f9" stroke="#e2e8f0"/>
+    <text x="307" y="264" text-anchor="middle" fill="#334155">search_history</text>
 
-    <rect x="372" y="233" width="116" height="22" rx="6" fill="#1e293b"/>
-    <text x="430" y="248" text-anchor="middle" fill="#cbd5e1">list_sessions</text>
+    <rect x="376" y="249" width="114" height="23" rx="7" fill="#f1f5f9" stroke="#e2e8f0"/>
+    <text x="433" y="264" text-anchor="middle" fill="#334155">list_sessions</text>
 
-    <rect x="496" y="233" width="112" height="22" rx="6" fill="#1e293b"/>
-    <text x="552" y="248" text-anchor="middle" fill="#cbd5e1">read_session</text>
+    <rect x="498" y="249" width="114" height="23" rx="7" fill="#f1f5f9" stroke="#e2e8f0"/>
+    <text x="555" y="264" text-anchor="middle" fill="#334155">read_session</text>
 
-    <rect x="616" y="233" width="116" height="22" rx="6" fill="#1e293b"/>
-    <text x="674" y="248" text-anchor="middle" fill="#cbd5e1">list_projects</text>
+    <rect x="620" y="249" width="114" height="23" rx="7" fill="#f1f5f9" stroke="#e2e8f0"/>
+    <text x="677" y="264" text-anchor="middle" fill="#334155">list_projects</text>
 
-    <rect x="740" y="233" width="146" height="22" rx="6" fill="#1e293b"/>
-    <text x="813" y="248" text-anchor="middle" fill="#cbd5e1">get_agents_status</text>
+    <rect x="742" y="249" width="144" height="23" rx="7" fill="#f1f5f9" stroke="#e2e8f0"/>
+    <text x="814" y="264" text-anchor="middle" fill="#334155">get_agents_status</text>
   </g>
 
-  <!-- Sub-layer 2B: Core Services -->
-  <g class="font">
-    <rect x="58" y="272" width="198" height="58" rx="9" fill="#0f172a" stroke="#334155"/>
-    <text x="72" y="294" fill="#38bdf8" font-size="12" font-weight="700">Project Resolver</text>
-    <text x="72" y="313" fill="#94a3b8" font-size="11">Path · Git Root · Worktree Tag</text>
+  <!-- Sub-layer 2B: 4 Core Service Cards with Accent Top Bars -->
+  <g filter="url(#pillShadow)">
+    <!-- Card 1 -->
+    <rect x="58" y="292" width="199" height="64" rx="10" fill="#ffffff" stroke="#e2e8f0"/>
+    <rect x="58" y="292" width="199" height="4" rx="2" fill="url(#stripBlue)"/>
+    <text x="72" y="317" class="sans" fill="#0f172a" font-size="12.5" font-weight="700">Project Resolver</text>
+    <text x="72" y="337" class="sans" fill="#64748b" font-size="11">统一归一化项目路径与 Worktree</text>
 
-    <rect x="273" y="272" width="204" height="58" rx="9" fill="#0f172a" stroke="#334155"/>
-    <text x="287" y="294" fill="#34d399" font-size="12" font-weight="700">Progressive Lazy Sync</text>
-    <text x="287" y="313" fill="#94a3b8" font-size="11">Newest-First · 3s Budget · Lock</text>
+    <!-- Card 2 -->
+    <rect x="273" y="292" width="201" height="64" rx="10" fill="#ffffff" stroke="#e2e8f0"/>
+    <rect x="273" y="292" width="201" height="4" rx="2" fill="url(#stripGreen)"/>
+    <text x="287" y="317" class="sans" fill="#0f172a" font-size="12.5" font-weight="700">Progressive Lazy Sync</text>
+    <text x="287" y="337" class="sans" fill="#64748b" font-size="11">最新优先 · 3s 预算 · 跨进程锁</text>
 
-    <rect x="494" y="272" width="198" height="58" rx="9" fill="#0f172a" stroke="#334155"/>
-    <text x="508" y="294" fill="#a78bfa" font-size="12" font-weight="700">Live Dialog Reader</text>
-    <text x="508" y="313" fill="#94a3b8" font-size="11">Direct Source Read · No Noise</text>
+    <!-- Card 3 -->
+    <rect x="490" y="292" width="199" height="64" rx="10" fill="#ffffff" stroke="#e2e8f0"/>
+    <rect x="490" y="292" width="199" height="4" rx="2" fill="url(#stripViolet)"/>
+    <text x="504" y="317" class="sans" fill="#0f172a" font-size="12.5" font-weight="700">Live Dialog Reader</text>
+    <text x="504" y="337" class="sans" fill="#64748b" font-size="11">现场直读原始纯对话 · 零噪音</text>
 
-    <rect x="709" y="272" width="193" height="58" rx="9" fill="#0f172a" stroke="#334155"/>
-    <text x="723" y="294" fill="#fbbf24" font-size="12" font-weight="700">Handoff &amp; Search</text>
-    <text x="723" y="313" fill="#94a3b8" font-size="11">ZH/EN FTS5 · Budget · Redact</text>
+    <!-- Card 4 -->
+    <rect x="705" y="292" width="197" height="64" rx="10" fill="#ffffff" stroke="#e2e8f0"/>
+    <rect x="705" y="292" width="197" height="4" rx="2" fill="url(#stripAmber)"/>
+    <text x="719" y="317" class="sans" fill="#0f172a" font-size="12.5" font-weight="700">Handoff &amp; Search</text>
+    <text x="719" y="337" class="sans" fill="#64748b" font-size="11">中英 FTS5 · 预算裁剪 · 密钥脱敏</text>
   </g>
 
   <!-- Sub-layer 2C: 4 Adapter Archetypes -->
-  <rect x="58" y="340" width="844" height="54" rx="10" fill="#0f172a" stroke="#334155"/>
-  <text x="74" y="358" class="mono" fill="#94a3b8" font-size="10.5" font-weight="600">4 REUSABLE ADAPTER ARCHETYPES (15+ LOCAL TOOLS)</text>
-  <g class="font" font-size="11.5" font-weight="600">
-    <rect x="74"  y="365" width="195" height="22" rx="6" fill="#1e293b"/>
-    <text x="171" y="380" text-anchor="middle" fill="#7dd3fc">JSONL Stream (.zst / .gz / DAG)</text>
+  <rect x="58" y="366" width="844" height="54" rx="11" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="74" y="384" class="sans" fill="#475569" font-size="11" font-weight="600">4 大可复用存储原型基类（支撑 15+ 工具低成本适配）</text>
+  <g class="sans" font-size="11.5" font-weight="600">
+    <rect x="74"  y="391" width="196" height="22" rx="6" fill="#eff6ff" stroke="#bfdbfe"/>
+    <text x="172" y="406" text-anchor="middle" fill="#1d4ed8">JSONL Stream (.zst / DAG)</text>
 
-    <rect x="279" y="365" width="195" height="22" rx="6" fill="#1e293b"/>
-    <text x="376" y="380" text-anchor="middle" fill="#a5b4fc">JSON Document (Parser Chain)</text>
+    <rect x="280" y="391" width="196" height="22" rx="6" fill="#f5f3ff" stroke="#ddd6fe"/>
+    <text x="378" y="406" text-anchor="middle" fill="#6d28d9">JSON Document (版本链)</text>
 
-    <rect x="484" y="365" width="205" height="22" rx="6" fill="#1e293b"/>
-    <text x="586" y="380" text-anchor="middle" fill="#6ee7b7">SQLite Read-Only (B-Tree / O(1))</text>
+    <rect x="486" y="391" width="204" height="22" rx="6" fill="#ecfdf5" stroke="#a7f3d0"/>
+    <text x="588" y="406" text-anchor="middle" fill="#047857">SQLite Read-Only (B-Tree)</text>
 
-    <rect x="699" y="365" width="187" height="22" rx="6" fill="#1e293b"/>
-    <text x="792" y="380" text-anchor="middle" fill="#fcd34d">Markdown / Universal Import</text>
+    <rect x="700" y="391" width="186" height="22" rx="6" fill="#fffbeb" stroke="#fde68a"/>
+    <text x="793" y="406" text-anchor="middle" fill="#b45309">Markdown / 通用导入</text>
   </g>
 
-  <!-- Connectors 2: Server -> Storage Dual Cards -->
-  <line x1="255" y1="410" x2="255" y2="452" stroke="#34d399" stroke-width="2" stroke-dasharray="5,4" marker-end="url(#arrowGreen)"/>
-  <rect x="135" y="420" width="240" height="20" rx="10" fill="#064e3b" stroke="#34d399" stroke-width="1"/>
-  <text x="255" y="434" text-anchor="middle" class="mono" fill="#d1fae5" font-size="10.5">Live Read-Only Pure Dialog</text>
+  <!-- Connectors 2: Server -> Storage Cards -->
+  <line x1="252" y1="434" x2="252" y2="478" stroke="#10b981" stroke-width="2" stroke-dasharray="5,4" marker-end="url(#arrGreen)"/>
+  <rect x="140" y="445" width="224" height="22" rx="11" fill="#ecfdf5" stroke="#6ee7b7"/>
+  <text x="252" y="460" text-anchor="middle" class="sans" fill="#047857" font-size="11" font-weight="600">按卡片定位 · 现场直读原始对话</text>
 
-  <line x1="705" y1="410" x2="705" y2="452" stroke="#fbbf24" stroke-width="2" marker-start="url(#arrowAmber)" marker-end="url(#arrowAmber)"/>
-  <rect x="573" y="420" width="264" height="20" rx="10" fill="#451a03" stroke="#fbbf24" stroke-width="1"/>
-  <text x="705" y="434" text-anchor="middle" class="mono" fill="#fef3c7" font-size="10.5">Project Tags &amp; Dialog FTS5 Only</text>
+  <line x1="708" y1="434" x2="708" y2="478" stroke="#f59e0b" stroke-width="2" marker-start="url(#arrAmber)" marker-end="url(#arrAmber)"/>
+  <rect x="594" y="445" width="228" height="22" rx="11" fill="#fffbeb" stroke="#fcd34d"/>
+  <text x="708" y="460" text-anchor="middle" class="sans" fill="#b45309" font-size="11" font-weight="600">仅读写项目标签卡片与纯对话索引</text>
 
-  <!-- LAYER 3 LEFT: Original Local Agent Files -->
-  <rect x="40" y="456" width="428" height="80" rx="12" fill="#0f172a" stroke="url(#accentGreen)" stroke-width="1.3" filter="url(#softShadow)"/>
-  <text x="60" y="482" class="font" fill="#34d399" font-size="13.5" font-weight="700">Original Local Agent Histories (Source of Truth)</text>
-  <text x="60" y="503" class="mono" fill="#cbd5e1" font-size="11">~/.codex · ~/.claude · Cursor state.vscdb · ~/.pi · ~/.gemini</text>
-  <text x="60" y="522" class="font" fill="#94a3b8" font-size="11.5">Never modified · Read live on handoff / read_session · Secrets redacted</text>
+  <!-- LAYER 3 LEFT: Original Local Files -->
+  <rect x="38" y="482" width="428" height="84" rx="14" fill="url(#mintCard)" stroke="#6ee7b7" stroke-width="1.3" filter="url(#cardShadow)"/>
+  <g transform="translate(56, 500)">
+    <rect x="0" y="0" width="36" height="36" rx="10" fill="#d1fae5"/>
+    <!-- Document icon -->
+    <path d="M12 10 H21 L25 14 V26 H12 Z M21 10 V14 H25 M15 18 H22 M15 22 H20" fill="none" stroke="#059669" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="104" y="511" class="sans" fill="#065f46" font-size="13.5" font-weight="700">各工具原始会话文件（唯一事实来源）</text>
+  <text x="104" y="531" class="mono" fill="#475569" font-size="10.8">~/.codex · ~/.claude · Cursor state.vscdb · ~/.pi</text>
+  <text x="104" y="550" class="sans" fill="#64748b" font-size="11.5">绝对只读不修改 · 交接与阅读时现场直读最新对话</text>
 
-  <!-- LAYER 3 RIGHT: Lightweight SQLite Catalog -->
-  <rect x="492" y="456" width="428" height="80" rx="12" fill="#0f172a" stroke="url(#accentAmber)" stroke-width="1.3" filter="url(#softShadow)"/>
-  <text x="512" y="482" class="font" fill="#fbbf24" font-size="13.5" font-weight="700">Lightweight Local Catalog (~/.agent-history/index.db)</text>
-  <text x="512" y="503" class="mono" fill="#cbd5e1" font-size="11">projects · indexed_files · sessions (cards) · dialog_fts</text>
-  <text x="512" y="522" class="font" fill="#94a3b8" font-size="11.5">Zero message-body copies · Zero tool_result bloat · Rebuildable anytime</text>
+  <!-- LAYER 3 RIGHT: Lightweight Catalog -->
+  <rect x="494" y="482" width="428" height="84" rx="14" fill="url(#amberCard)" stroke="#fcd34d" stroke-width="1.3" filter="url(#cardShadow)"/>
+  <g transform="translate(512, 500)">
+    <rect x="0" y="0" width="36" height="36" rx="10" fill="#fef3c7"/>
+    <!-- Database cylinder icon -->
+    <ellipse cx="18" cy="12" rx="7" ry="3" fill="none" stroke="#d97706" stroke-width="1.8"/>
+    <path d="M11 12 V24 C11 25.7 14.1 27 18 27 C21.9 27 25 25.7 25 24 V12 M11 18 C11 19.7 14.1 21 18 21 C21.9 21 25 19.7 25 18" fill="none" stroke="#d97706" stroke-width="1.8"/>
+  </g>
+  <text x="560" y="511" class="sans" fill="#92400e" font-size="13.5" font-weight="700">轻量本地目录账本 (~/.agent-history/index.db)</text>
+  <text x="560" y="531" class="mono" fill="#475569" font-size="10.8">projects · indexed_files · sessions · dialog_fts</text>
+  <text x="560" y="550" class="sans" fill="#64748b" font-size="11.5">零正文副本 · 零 tool_result 膨胀 · 随时可删重建</text>
 </svg>
