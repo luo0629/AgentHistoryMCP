@@ -22,85 +22,92 @@
 
 **AgentHistoryMCP** 提供**一个统一、纯本地、只读原始数据的 MCP Server**：
 
-- 所有客户端接入**同一套 6 个 MCP 工具**，不用为每个工具单独折腾同步脚本。
-- 切换工具后只需一句：**“接手我刚才在 Codex 里关于这个项目的工作继续开发”**，当前 Agent 就能自动拿到高信噪比的交接上下文包（初始需求、最新几轮对话、改动过的文件清单与精确溯源），无缝续写。
+- 所有客户端接入**同一套 6 个只读 MCP 工具**，无需为每个工具单独配置同步脚本。
+- 切换工具后只需一句：**“接手我刚才在 Codex 里关于这个项目的工作继续开发”**，当前 Agent 即可毫秒级定位项目关联文件，现场直读最新纯对话，无缝续写。
 
 ---
 
 ## 架构一览
 
-```mermaid
-flowchart TB
-    subgraph Clients["MCP Clients (STDIO)"]
-        direction LR
-        C1[Codex CLI]
-        C2[Claude Code]
-        C3[Cursor]
-        C4[Gemini CLI]
-        C5[Antigravity]
-        C6[Pi / OpenCode / Cline ...]
-    end
+<p align="center">
+  <img src="./assets/architecture.svg" alt="AgentHistoryMCP Architecture" width="100%" />
+</p>
 
-    subgraph Server["AgentHistoryMCP Server"]
-        Tools["6 Unified Read-Only MCP Tools + Diagnostic CLI"]
-        Core["Registry · Project Resolver · Progressive Lazy Sync · FTS5 Search · Handoff"]
-        Base["4 Adapter Archetypes: JSONL Stream · JSON Document · SQLite Read-Only · Markdown"]
-        Adapters["15+ Local Agent Adapters"]
-    end
+**工作原理（三步极简闭环）：**
+1. **首次查询按需打标**：不常驻后台、不主动偷扫硬盘；首次查询项目 A 时，为其他工具里未登记的会话文件记录轻量“项目标签卡片”（`project_id` → 原始文件路径）。
+2. **增量秒级更新**：之后在任意工具新开或续聊，下次查询仅花 ~20ms 对账新增/变更的少数文件，已打标的老文件完全不重扫。
+3. **现场直读纯对话**：`get_handoff_context` 与 `read_session` 直接按卡片定位原始会话文件，**现场读取最新纯 `user`/`assistant` 对话**（彻底跳过冗长 `tool_result`），不复制正文副本。
 
-    Sources[("Local Agent Histories\n(Live Read-Only Source Files)")]
-    Cache[("~/.agent-history/index.db\n(Lightweight Project Catalog + Pure-Dialog FTS5)")]
+---
 
-    Clients <-->|MCP STDIO| Tools
-    Tools --> Core --> Base --> Adapters
-    Adapters -.->|Live Dialog Read| Sources
-    Core <-->|Project Tags & FTS5| Cache
-```
+## 实测性能提升
+
+<p align="center">
+  <img src="./assets/benchmark.svg" alt="AgentHistoryMCP Real-World Benchmark" width="100%" />
+</p>
+
+基于真实 Windows 本机多工具历史库实测（**1,540 个会话文件**，含 **1.7 GB Codex JSONL/ZST** 与 **965 MB Cursor `state.vscdb`**）：
+
+| 实测维度 | 优化前（全量消息副本 + `LIKE` 扫描） | 优化后（项目卡片 + 现场直读 + B-Tree） | 提升效果 |
+| :--- | :--- | :--- | :--- |
+| **965 MB Cursor 库查询** | `LIKE` 全表扫描（>30s 超时） | 主键 B-Tree 范围索引 + 单会话 `O(1)` 直读 | **消除超时，毫秒级定位** |
+| **冷启动同步吞吐** | 10.8s 处理 10 个文件 | **6.0s** 处理 33 个文件（覆盖 6 工具 105 会话） | **吞吐量提升 3.3×** |
+| **Cursor 消息信噪比** | 15,569 条（混杂大量 `tool_result`） | **3,372 条**纯对话（92 个会话） | **冗余噪音减少 78.3%** |
+| **本地缓存正文副本** | 完整复制 `messages` 表 | **零 `messages` 表、零 `tool_result`** | **随时可删重建，极轻占用** |
 
 ---
 
 ## 核心特性
 
-- **零正文副本、不存 `tool_result`**：`~/.agent-history/index.db` **不复制完整聊天正文、彻底丢弃冗长 `tool_result`**，只保存极轻的“项目标签目录卡片”（哪个文件属于哪个项目）与纯对话 FTS5 倒排索引；`get_handoff_context` 与 `read_session` 直接按卡片定位原始文件**现场直读**最新纯对话。
-- **一处接入，全工具打通**：内置 4 大可复用存储原型基类，原生适配 **15+ 主流 CLI 与 IDE Coding Agent**。
-- **专为“切换工具”打造的交接能力**：`get_handoff_context` 自动排除当前工具（`exclude_agent`），按字符预算精准提取其他工具里同一项目的初始目标、最新对话与修改文件列表。
-- **中英文 + 代码标识符混合检索**：利用 Node 原生 `Intl.Segmenter("zh-CN")` 分词 + 驼峰/下划线标识符切分 + SQLite FTS5 BM25 相关性与时间衰减排序。
-- **零 C++ 编译依赖、秒级启动**：基于 Node.js 22.5+ 内置 `node:sqlite`、原生 `Intl.Segmenter` 与纯 JS `fzstd`（透明解压 Codex `.jsonl.zst`），Windows / macOS / Linux 跨平台运行零 `node-gyp` 坑。
-- **GB 级历史库也不超时**：采用**最新优先 + 时间预算的增量同步（Progressive Lazy Sync）**，并针对近 GB 级 Cursor `state.vscdb` 使用主键 B-Tree 范围查询，避免全表扫描。
-- **隐私与安全优先**：纯本地离线运行、原始会话绝对只读、内置常见 API Key/Token 自动脱敏、自动跳过本 MCP 自身调用防止套娃污染，并用 `<historical_session_data>` 明确隔离不可信历史内容。
+- **零正文副本、不存 `tool_result`**：`~/.agent-history/index.db` 只存轻量项目标签目录卡片与纯对话 FTS5 倒排索引；读取与交接直接从原始文件现场直读。
+- **一处接入，全工具打通**：基于 4 大可复用存储原型基类，开箱覆盖 **15+ 主流 CLI 与 IDE Coding Agent**。
+- **专为“切换工具”打造的交接能力**：`get_handoff_context` 自动排除当前工具（`exclude_agent`），按字符预算精准提取目标项目的初始需求、最新几轮对话与改动文件列表。
+- **中英文 + 代码标识符混合检索**：利用 Node 原生 `Intl.Segmenter("zh-CN")` 分词 + 驼峰/下划线切分 + SQLite FTS5 BM25 与时间衰减排序。
+- **零 C++ 编译依赖、跨平台零踩坑**：基于 Node.js 22.5+ 内置 `node:sqlite`、原生 `Intl.Segmenter` 与纯 JS `fzstd`，告别 `node-gyp`。
+- **隐私与安全优先**：100% 本地离线只读、自动脱敏常见 API Key/Token、自动跳过本 MCP 自身调用防套娃，并用 `<historical_session_data>` 隔离不可信历史文本。
 
 ---
 
-## 支持的 AI Coding Agent 矩阵
+## 支持的 AI Coding Agent
 
-| 分类 | 工具 | `agent_id` | 存储原型 | 支持说明 |
-| :--- | :--- | :--- | :--- | :--- |
-| **CLI 主力** | **Codex CLI** | `codex` | JSONL Stream | 完整解析 `sessions/` & `archived_sessions/`，透明解压 `.jsonl.zst` / `.gz` |
-| | **Claude Code** | `claude` | JSONL Stream | 完整解析主会话与 `subagents/*.jsonl`，保留树状关系与编码路径校验 |
-| | **Gemini CLI** | `gemini` | JSON / JSONL | 兼容 `chats/*.json`、`chats/*.jsonl`、`logs.json` 及 `projects.json` 映射 |
-| | **Pi** | `pi` | JSONL Stream | 完整保留 DAG 树状多分支与 `branch_summary`，支持按分支读取 |
-| | **OpenCode** | `opencode` | SQLite Read-Only | 只读白名单表（`project/session/message/part/session_entry`），绝不触碰凭据表 |
-| | **Aider** | `aider` | Markdown | 自动关联已发现项目根目录下的 `.aider.chat.history.md` |
-| | **GitHub Copilot CLI** | `copilot_cli` | JSONL Stream | 解析 `~/.copilot/session-state/` 下 `workspace.yaml` 与 `events.jsonl` |
-| **IDE / 桌面端** | **Cursor** | `cursor` | SQLite Read-Only | B-Tree 索引直查 `state.vscdb`（`composerData` / `bubbleId`）并关联工作区路径 |
-| | **Antigravity** | `antigravity` | JSONL Stream | 解析 `~/.gemini/antigravity/brain/<id>/.system_generated/logs/transcript.jsonl` |
-| | **VS Code Copilot Chat** | `vscode_copilot` | JSONL / JSON | 解析 `workspaceStorage/*/chatSessions/` 并通过 `workspace.json` 反查项目 |
-| | **Cline** | `cline` | JSON Document | 支持 VS Code / Cursor / Windsurf 多宿主 `saoudrizwan.claude-dev/tasks/` |
-| | **Roo Code** | `roo_code` | JSON Document | 同构支持 `rooveterinaryinc.roo-cline/tasks/` |
-| | **Kiro IDE** | `kiro` | JSONL / JSON | 双版本解析链：同时兼容 1.x `messages.jsonl` 与旧版哈希执行 JSON |
-| | **Augment / Auggie** | `augment` | JSON / JSONL | 探测 `~/.augment/sessions/` 并支持导出兼容 |
-| | **Windsurf Cascade** | `windsurf` | Import Only | 诚实探测加密 `.pb` 文件（AES-256-GCM 不可离线解密），自动索引导入目录的 Markdown 导出 |
-| **通用兜底** | **Universal Import** | `universal_import` | MD / JSON / HTML | 将任意工具的导出文件放入 `~/.agent-history/imports/` 即可统一检索 |
+### CLI 工具
+
+| 工具 | `agent_id` | 支持方式与特色能力 |
+| :--- | :--- | :--- |
+| **Codex CLI** | `codex` | JSONL 流解析，透明解压 `.jsonl.zst` / `.gz` 归档与 `cwd` 识别 |
+| **Claude Code** | `claude` | 解析主会话与 `subagents`，保留树状关系与编码目录校验 |
+| **Gemini CLI** | `gemini` | 兼容 JSON / JSONL 对话、`logs.json` 及 `projects.json` 映射 |
+| **Pi** | `pi` | 完整保留 DAG 多分支与 `branch_summary`，支持按分支阅读 |
+| **OpenCode** | `opencode` | 只读白名单 SQLite 表，严格隔离凭据与认证表 |
+| **Aider** | `aider` | 自动关联已发现项目根目录的 `.aider.chat.history.md` |
+| **GitHub Copilot CLI** | `copilot_cli` | 解析 `workspace.yaml` 与 `events.jsonl` 会话事件流 |
+
+### IDE 与桌面端工具
+
+| 工具 | `agent_id` | 支持方式与特色能力 |
+| :--- | :--- | :--- |
+| **Cursor** | `cursor` | B-Tree 范围索引直读 `state.vscdb`，支持单会话 `O(1)` 现场直读 |
+| **Antigravity** | `antigravity` | 直达解析 `brain/<id>` 紧凑版 `transcript.jsonl` |
+| **VS Code Copilot Chat** | `vscode_copilot` | 兼容新旧 JSONL / JSON 会话，自动反查 `workspace.json` 项目路径 |
+| **Cline** | `cline` | 支持 VS Code / Cursor / Windsurf 多宿主任务历史解析 |
+| **Roo Code** | `roo_code` | 同构支持多宿主任务目录与对话记录解析 |
+| **Kiro IDE** | `kiro` | 双版本解析链：同时兼容 1.x `messages.jsonl` 与旧版执行 JSON |
+| **Augment / Auggie** | `augment` | 探测本地 `sessions/` JSON / JSONL 并兼容导出文件 |
+| **Windsurf Cascade** | `windsurf` | 诚实探测加密 `.pb` 文件（AES-256-GCM），自动索引 Markdown 导出 |
+
+### 通用导入兜底
+
+| 工具 | `agent_id` | 支持方式与特色能力 |
+| :--- | :--- | :--- |
+| **Universal Import** | `universal_import` | 将任意工具导出的 MD / JSON / JSONL / HTML 放入导入目录即可统一检索 |
 
 ---
 
 ## 快速开始
 
-> **环境要求**：Node.js `>= 22.5.0`（使用内置 `node:sqlite`，无需安装任何数据库或构建工具）
+> **环境要求**：Node.js `>= 22.5.0`（内置 `node:sqlite`，零外部数据库与编译工具依赖）
 
-### 方式一：通过 `npx` 直接接入（推荐）
-
-#### 通用 JSON MCP 客户端（Cursor / Antigravity / Gemini CLI / Cline / Windsurf）
+### 通用 JSON MCP 客户端（Cursor / Antigravity / Gemini CLI / Cline / Windsurf）
 
 ```json
 {
@@ -113,13 +120,13 @@ flowchart TB
 }
 ```
 
-#### Claude Code CLI
+### Claude Code CLI
 
 ```bash
 claude mcp add agent-history -- npx -y agent-history-mcp
 ```
 
-#### Codex CLI (`~/.codex/config.toml`)
+### Codex CLI (`~/.codex/config.toml`)
 
 ```toml
 [mcp_servers.agent-history]
@@ -127,65 +134,50 @@ command = "npx"
 args = ["-y", "agent-history-mcp"]
 ```
 
-### 方式二：从源码本地构建与注册
+### 本地源码构建与体验
 
 ```bash
 git clone https://github.com/luo0629/AgentHistoryMCP.git
 cd AgentHistoryMCP
-npm install
-npm run build
-npm link
+npm install && npm run build && npm link
 ```
-
-随后可在客户端配置中直接使用 `"command": "agent-history-mcp"`，或运行 `agent-history-mcp print-config` 获取现成配置片段。
 
 ---
 
 ## MCP 工具列表（6 个统一只读工具）
 
-| 工具名 | 用途 | 常用场景 |
-| :--- | :--- | :--- |
-| **`get_handoff_context`** | 一键组装目标项目的跨 Agent 交接上下文包 | 刚切到新工具：“接手我刚才在别的工具里的工作进度” |
-| **`search_history`** | 跨工具中英文 + 代码标识符全文检索 | “搜一下我们之前是怎么定鉴权和缓存方案的” |
-| **`list_sessions`** | 按项目 / Agent / 时间查看历史会话列表 | “列出 Arclight 最近一周在各个工具里的会话” |
-| **`read_session`** | 按项目卡片定位原始文件，**现场直读**分页或指定分支的纯对话 | 针对某条搜索结果或交接摘要展开完整对话上下文 |
-| **`list_projects`** | 列出本机所有已聚合项目及活跃工具分布 | “我本机有哪些项目留下过 AI 会话历史？” |
-| **`get_agents_status`** | 五维探测所有适配器健康状态并支持手动刷新 | 排查某个工具是否被识别、目录权限和索引进度 |
+| 工具名 | 核心用途 |
+| :--- | :--- |
+| **`get_handoff_context`** | 一键组装目标项目的跨工具交接包（支持 `exclude_agent`，现场直读最新纯对话） |
+| **`search_history`** | 跨工具中英文 + 代码标识符全文检索（仅搜纯对话，零 `tool_result` 噪音） |
+| **`list_sessions`** | 按项目 / Agent / 时间列出历史会话卡片 |
+| **`read_session`** | 按卡片定位原始文件，**现场直读**分页或指定分支的纯对话 |
+| **`list_projects`** | 列出本机所有已聚合项目及活跃工具分布 |
+| **`get_agents_status`** | 五维探测所有适配器健康状态，并支持手动触发增量同步 |
 
 ---
 
 ## 内置诊断 CLI
 
-无参数运行时默认启动 **STDIO MCP Server**；传入子命令即可作为本地诊断与检索 CLI 使用：
+无参数运行默认启动 **STDIO MCP Server**；传入子命令即可作为本地诊断工具使用：
 
 ```bash
-# 1. 一键体检：扫描所有 15+ 工具的目录、文件数、解析状态与索引统计
-agent-history-mcp doctor
-
-# 2. 对超大历史库执行一次全量离线索引
-agent-history-mcp sync --full
-
-# 3. 查看已自动聚合的本地项目列表
-agent-history-mcp projects
-
-# 4. 本地实测中英文 + 代码混合检索
-agent-history-mcp search "VideoPipeline 工作流" --project "D:/Project/Arclight"
-
-# 5. 预览某个项目的跨工具交接包
-agent-history-mcp handoff "D:/Project/Arclight" --exclude claude
-
-# 6. 打印各客户端标准配置片段
-agent-history-mcp print-config
+agent-history-mcp doctor                                     # 一键体检所有 15+ 工具与索引统计
+agent-history-mcp sync --full                                # 对超大历史库执行一次全量离线索引
+agent-history-mcp projects                                   # 查看已聚合的本地项目列表
+agent-history-mcp search "VideoPipeline 工作流"              # 本地验证中英文 + 代码混合检索
+agent-history-mcp handoff "D:/Project/Arclight" --exclude claude  # 预览跨工具交接上下文包
+agent-history-mcp print-config                               # 打印各客户端即拷即用配置
 ```
 
 ---
 
-## 高级配置与隐私控制
+## 高级配置与隐私保护
 
 <details>
 <summary>点击展开 <code>~/.agent-history/config.json</code> 配置示例（默认零配置开箱即用）</summary>
 
-空字符串的 `dataDir` 表示启用自动发现（不会被当作当前工作目录）。
+空字符串的 `dataDir` 表示启用自动发现（绝不会被当作当前工作目录）。
 
 ```json
 {
@@ -194,8 +186,7 @@ agent-history-mcp print-config
     "autoDiscover": true,
     "readOnlySources": true,
     "syncDebounceSeconds": 3,
-    "maxContextChars": 20000,
-    "maxToolResultIndexChars": 1500
+    "maxContextChars": 20000
   },
   "agents": {
     "codex": { "enabled": true, "dataDir": "" },
@@ -213,11 +204,10 @@ agent-history-mcp print-config
 
 </details>
 
-### 安全与只读保证
-1. **原始文件零修改**：仅以只读方式读取各 Agent 会话；`~/.agent-history/index.db` 仅为可随时删除重建的本地缓存。
-2. **敏感信息自动脱敏**：返回给客户端前自动遮蔽常见 API Key、GitHub Token、Bearer Token、数据库连接串密码及私钥块。
-3. **凭据文件黑名单**：文件扫描器与 SQLite 适配器严格跳过 `.env`、`auth.json`、`oauth_creds.json` 以及数据库认证表。
-4. **Prompt Injection 边界隔离**：历史正文统一包裹在 `<historical_session_data ...>` 标签内并附带不可信数据提示。
+- **原始文件只读**：绝不修改任何工具的原始会话文件；`index.db` 随时可删并自动重建。
+- **自动密钥脱敏**：返回前遮蔽常见 API Key、GitHub Token、Bearer Token、数据库连接串密码及私钥块。
+- **凭据黑名单**：严格跳过 `.env`、`auth.json`、`oauth_creds.json` 及数据库认证表。
+- **Prompt Injection 隔离**：历史正文统一包裹在 `<historical_session_data ...>` 标签内。
 
 ---
 
@@ -226,7 +216,7 @@ agent-history-mcp print-config
 ```bash
 npm run typecheck   # TypeScript 严格类型检查
 npm run build       # 编译输出 dist/
-npm test            # 运行全部单元测试与真实 STDIO MCP 集成测试
+npm test            # 运行 25 项单元与真实 STDIO MCP 集成测试
 ```
 
 ## License

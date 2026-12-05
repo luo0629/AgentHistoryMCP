@@ -22,19 +22,78 @@ When switching between AI Coding Agents on the same repository — e.g. designin
 
 **AgentHistoryMCP** provides **one unified, local-first, read-only STDIO MCP server**:
 - Every client connects to the **same 6 read-only MCP tools**.
-- Ask your new agent *"Pick up where I left off on this project in Codex"* and it pulls a compact, provenance-backed handoff context pack (initial goal, recent turns, touched files) within a strict character budget.
+- Ask your new agent *"Pick up where I left off on this project in Codex"* and it locates the project's sessions in milliseconds, reads pure user/assistant dialog live from the original files, and hands off a clean, budgeted context pack.
+
+---
+
+## Architecture
+
+<p align="center">
+  <img src="./assets/architecture.svg" alt="AgentHistoryMCP Architecture" width="100%" />
+</p>
+
+---
+
+## Real-World Benchmark
+
+<p align="center">
+  <img src="./assets/benchmark.svg" alt="AgentHistoryMCP Real-World Benchmark" width="100%" />
+</p>
+
+Measured on a real Windows developer machine (**1,540 session files** across 6 active tools, including **1.7 GB Codex JSONL/ZST** and a **965 MB Cursor `state.vscdb`**):
+
+| Metric | Before (Message Copy + `LIKE` Scan) | After (Catalog + Live Read + B-Tree) | Improvement |
+| :--- | :--- | :--- | :--- |
+| **965 MB Cursor DB Access** | `LIKE` full-table scan (>30s timeout) | Primary-key B-Tree range + `O(1)` read | **Zero timeout, ms lookup** |
+| **Cold-Start Throughput** | 10 files in 10.8s | **33 files in 6.0s** (105 sessions) | **3.3× throughput** |
+| **Cursor Signal-to-Noise** | 15,569 msgs (incl. `tool_result`) | **3,372** pure dialog turns (92 chats) | **-78.3% bloat** |
+| **Local Cache Footprint** | Full copied `messages` table | **Zero `messages` table / `tool_result`** | **Lightweight & rebuildable** |
 
 ---
 
 ## Key Features
 
-- **Zero Message-Body Copies & No `tool_result` Bloat**: `~/.agent-history/index.db` stores only lightweight project-tag catalog cards plus a pure-dialog FTS5 index (no copied message table, no verbose `tool_result`). `get_handoff_context` and `read_session` read pure user/assistant dialog **live** directly from original session files.
-- **15+ Coding Agents, One Interface**: Built on 4 reusable adapter archetypes (JSONL Stream, JSON Document, Read-Only SQLite, Markdown) covering Codex CLI (incl. `.jsonl.zst`), Claude Code (incl. subagents), Gemini CLI, Pi (DAG branches), OpenCode, Aider, GitHub Copilot CLI, VS Code Copilot Chat, Cursor (`state.vscdb`), Antigravity, Cline, Roo Code, Kiro IDE, Augment / Auggie, Windsurf (encrypted `.pb` detection + Markdown import), and Universal Import.
-- **Built for Serial Tool Switching (`get_handoff_context`)**: Automatically excludes the active agent (`exclude_agent`) and prioritizes the latest sessions for the target repository.
-- **Chinese + English + Code Identifier Search**: Powered by Node's native `Intl.Segmenter("zh-CN")`, camelCase/snake_case splitting, and SQLite FTS5 BM25 with recency decay.
-- **Zero Native Compilation**: Uses Node.js 22.5+ built-in `node:sqlite`, `Intl.Segmenter`, and pure-JS `fzstd` — no `node-gyp`, no external database daemon.
-- **Fast on Multi-GB Histories**: Progressive newest-first Lazy Sync with time budgets and B-Tree range queries on large Cursor `state.vscdb` files.
-- **Private & Read-Only**: Never modifies original agent files, redacts common secrets/tokens before returning results, skips self-MCP tool logs to avoid recursion, and wraps untrusted history in `<historical_session_data>` tags.
+- **Zero Message-Body Copies & No `tool_result` Bloat**: `~/.agent-history/index.db` stores only lightweight project-tag catalog cards plus a pure-dialog FTS5 index. `get_handoff_context` and `read_session` read pure user/assistant dialog **live** from original session files.
+- **15+ Coding Agents, One Interface**: Built on 4 reusable adapter archetypes covering major CLI and IDE agents.
+- **Built for Serial Tool Switching**: `get_handoff_context` automatically excludes the active agent (`exclude_agent`) and prioritizes the latest sessions for the target repository.
+- **Chinese + English + Code Search**: Uses Node's built-in `Intl.Segmenter("zh-CN")`, camelCase/snake_case splitting, and SQLite FTS5 BM25 with recency decay.
+- **Zero Native Compilation**: Powered by Node.js 22.5+ built-in `node:sqlite`, `Intl.Segmenter`, and pure-JS `fzstd` — no `node-gyp`.
+- **Private & Read-Only**: Never modifies original files, redacts secrets/tokens, skips self-MCP tool logs, and wraps untrusted history in `<historical_session_data>` tags.
+
+---
+
+## Supported AI Coding Agents
+
+### CLI Agents
+
+| Tool | `agent_id` | Highlights |
+| :--- | :--- | :--- |
+| **Codex CLI** | `codex` | JSONL stream parsing with transparent `.jsonl.zst` / `.gz` decompression |
+| **Claude Code** | `claude` | Main + `subagents` JSONL parsing, tree lineage, encoded path resolution |
+| **Gemini CLI** | `gemini` | Checkpoint JSON, streaming JSONL, `logs.json`, and `projects.json` mapping |
+| **Pi** | `pi` | Preserves DAG tree branches and `branch_summary` with per-branch reading |
+| **OpenCode** | `opencode` | Read-only whitelisted SQLite tables (never reads auth/token tables) |
+| **Aider** | `aider` | Auto-discovers `.aider.chat.history.md` across known project roots |
+| **GitHub Copilot CLI** | `copilot_cli` | Parses `workspace.yaml` and `events.jsonl` session streams |
+
+### IDE & Desktop Agents
+
+| Tool | `agent_id` | Highlights |
+| :--- | :--- | :--- |
+| **Cursor** | `cursor` | B-Tree range scan on `state.vscdb` + `O(1)` live single-session read |
+| **Antigravity** | `antigravity` | Direct parsing of compact `transcript.jsonl` under `brain/<id>` |
+| **VS Code Copilot Chat** | `vscode_copilot` | Supports JSONL & legacy JSON with `workspace.json` project mapping |
+| **Cline** | `cline` | Multi-editor task history support (VS Code, Cursor, Windsurf) |
+| **Roo Code** | `roo_code` | Multi-editor task history support matching Cline schema |
+| **Kiro IDE** | `kiro` | Dual-version parser chain: 1.x `messages.jsonl` & legacy execution JSON |
+| **Augment / Auggie** | `augment` | Detects local `sessions/` JSON/JSONL with export fallback |
+| **Windsurf Cascade** | `windsurf` | Honestly detects encrypted `.pb` files and ingests Markdown exports |
+
+### Universal Fallback
+
+| Tool | `agent_id` | Highlights |
+| :--- | :--- | :--- |
+| **Universal Import** | `universal_import` | Drop MD / JSON / JSONL / HTML exports into `~/.agent-history/imports/` |
 
 ---
 
@@ -70,9 +129,7 @@ args = ["-y", "agent-history-mcp"]
 ```bash
 git clone https://github.com/luo0629/AgentHistoryMCP.git
 cd AgentHistoryMCP
-npm install
-npm run build
-npm link
+npm install && npm run build && npm link
 ```
 
 ---
@@ -81,19 +138,19 @@ npm link
 
 | Tool | Purpose |
 | :--- | :--- |
-| **`get_handoff_context`** | Assemble a budgeted cross-agent handoff context pack for a project (`exclude_agent` supported). |
-| **`search_history`** | Full-text search across all indexed agents (Chinese + English + code identifiers). |
-| **`list_sessions`** | List sessions filtered by project path and/or agents, sorted by activity. |
-| **`read_session`** | Read paginated pure dialog **live** from the original file (supports tree `branch_id`) |
-| **`list_projects`** | List all discovered local projects with canonical root paths and active agents. |
-| **`get_agents_status`** | Inspect 5-dimension adapter health (`installed`, `data_found`, `readable`, `supported`, `indexed`). |
+| **`get_handoff_context`** | Assemble a budgeted cross-agent handoff context pack (live pure dialog read) |
+| **`search_history`** | Full-text search across pure dialog turns (Chinese + English + code identifiers) |
+| **`list_sessions`** | List sessions filtered by project path and/or agents, sorted by activity |
+| **`read_session`** | Read paginated pure dialog **live** from the original file (supports `branch_id`) |
+| **`list_projects`** | List all discovered local projects with canonical root paths and active agents |
+| **`get_agents_status`** | Inspect 5-dimension adapter health and trigger incremental sync on demand |
 
 ---
 
 ## Built-in Diagnostic CLI
 
 ```bash
-agent-history-mcp doctor                                      # Check all 15+ local adapters & stats
+agent-history-mcp doctor                                      # Inspect all 15+ local adapters & stats
 agent-history-mcp sync --full                                 # Full index rebuild across all history
 agent-history-mcp projects                                    # List discovered local projects
 agent-history-mcp search "VideoPipeline" --project "/my/app"  # Local search test
