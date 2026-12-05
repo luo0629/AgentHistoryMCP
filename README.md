@@ -280,3 +280,9 @@ npx skills add luo0629/AgentHistorySkill
 ## License
 
 本项目基于 [MIT License](./LICENSE) 开源。
+
+---
+
+<p align="center">
+  如果这个项目帮你在多个 AI Coding Agent 之间省下了不少来回复制上下文的时间，制作不易，欢迎顺手点个 ⭐ <strong>Star</strong> 支持一下～你的支持是持续适配更多工具与版本迭代的最大动力！
+</p>
