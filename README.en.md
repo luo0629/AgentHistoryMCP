@@ -28,6 +28,7 @@ When switching between AI Coding Agents on the same repository — e.g. designin
 
 ## Key Features
 
+- **Zero Message-Body Copies & No `tool_result` Bloat**: `~/.agent-history/index.db` stores only lightweight project-tag catalog cards plus a pure-dialog FTS5 index (no copied message table, no verbose `tool_result`). `get_handoff_context` and `read_session` read pure user/assistant dialog **live** directly from original session files.
 - **15+ Coding Agents, One Interface**: Built on 4 reusable adapter archetypes (JSONL Stream, JSON Document, Read-Only SQLite, Markdown) covering Codex CLI (incl. `.jsonl.zst`), Claude Code (incl. subagents), Gemini CLI, Pi (DAG branches), OpenCode, Aider, GitHub Copilot CLI, VS Code Copilot Chat, Cursor (`state.vscdb`), Antigravity, Cline, Roo Code, Kiro IDE, Augment / Auggie, Windsurf (encrypted `.pb` detection + Markdown import), and Universal Import.
 - **Built for Serial Tool Switching (`get_handoff_context`)**: Automatically excludes the active agent (`exclude_agent`) and prioritizes the latest sessions for the target repository.
 - **Chinese + English + Code Identifier Search**: Powered by Node's native `Intl.Segmenter("zh-CN")`, camelCase/snake_case splitting, and SQLite FTS5 BM25 with recency decay.
@@ -83,7 +84,7 @@ npm link
 | **`get_handoff_context`** | Assemble a budgeted cross-agent handoff context pack for a project (`exclude_agent` supported). |
 | **`search_history`** | Full-text search across all indexed agents (Chinese + English + code identifiers). |
 | **`list_sessions`** | List sessions filtered by project path and/or agents, sorted by activity. |
-| **`read_session`** | Paginated session reader with tree `branch_id` and tool call/result filtering. |
+| **`read_session`** | Read paginated pure dialog **live** from the original file (supports tree `branch_id`) |
 | **`list_projects`** | List all discovered local projects with canonical root paths and active agents. |
 | **`get_agents_status`** | Inspect 5-dimension adapter health (`installed`, `data_found`, `readable`, `supported`, `indexed`). |
 

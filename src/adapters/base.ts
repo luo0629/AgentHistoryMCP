@@ -39,6 +39,21 @@ export abstract class BaseAdapter {
   ): Promise<ParsedSession[]>;
 
   /**
+   * Read a single session directly from its original source file/database.
+   * Multi-session database adapters (Cursor, OpenCode) override this to query only the requested session in O(1).
+   */
+  async readSingleSession(
+    desc: SessionDescriptor,
+    nativeSessionId: string
+  ): Promise<ParsedSession | null> {
+    const all = await this.parseDescriptor(desc);
+    return (
+      all.find((p) => p.session.native_session_id === nativeSessionId) ??
+      (all.length === 1 ? all[0]! : null)
+    );
+  }
+
+  /**
    * Detect installation, data availability, readability, and adapter support.
    */
   async detect(context?: AdapterContext): Promise<AgentDetection> {

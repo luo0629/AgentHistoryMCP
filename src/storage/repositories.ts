@@ -2,7 +2,6 @@ import type {
   IndexedFileRecord,
   Message,
   MessageRole,
-  MessageType,
   Project,
   SearchHit,
   Session
@@ -20,11 +19,13 @@ export interface UpsertProjectInput {
   worktree_paths: string[];
 }
 
+export interface StoredSessionRecord {
+  session: Session;
+  descriptor_extra: Record<string, unknown>;
+}
+
 export class HistoryRepository {
-  constructor(
-    private readonly indexDb: IndexDatabase,
-    private readonly maxToolResultIndexChars = 1500
-  ) {}
+  constructor(private readonly indexDb: IndexDatabase) {}
 
   get db() {
     return this.indexDb.db;
@@ -112,23 +113,27 @@ export class HistoryRepository {
     return map;
   }
 
+  /**
+   * Save lightweight session catalog cards + pure-dialog FTS5 tokens.
+   * Never copies full message bodies and completely excludes tool_result / tool_call noise.
+   */
   saveIndexedFileSessions(
     fileRecord: IndexedFileRecord,
+    descriptorExtra: Record<string, unknown>,
     sessionsWithMessages: Array<{ session: Session; messages: Message[] }>
   ): void {
+    const extraJson = JSON.stringify(descriptorExtra ?? {});
+
     this.indexDb.withTransaction(() => {
-      // Remove any stale sessions previously produced by this source_key
       const oldSessions = this.db
         .prepare("SELECT id FROM sessions WHERE source_key = ?")
         .all(fileRecord.source_key) as Array<{ id: string }>;
 
-      const delFts = this.db.prepare("DELETE FROM messages_fts WHERE session_id = ?");
-      const delMsg = this.db.prepare("DELETE FROM messages WHERE session_id = ?");
+      const delFts = this.db.prepare("DELETE FROM dialog_fts WHERE session_id = ?");
       const delSes = this.db.prepare("DELETE FROM sessions WHERE id = ?");
 
       for (const old of oldSessions) {
         delFts.run(old.id);
-        delMsg.run(old.id);
         delSes.run(old.id);
       }
 
@@ -136,8 +141,8 @@ export class HistoryRepository {
         `INSERT INTO sessions (
           id, agent_id, native_session_id, project_id, title, cwd,
           created_at, updated_at, source_path, source_format, source_key,
-          message_count, touched_files_json, branch_metadata_json
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          descriptor_extra_json, message_count, touched_files_json, branch_metadata_json
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
           project_id = excluded.project_id,
           title = excluded.title,
@@ -147,39 +152,28 @@ export class HistoryRepository {
           source_path = excluded.source_path,
           source_format = excluded.source_format,
           source_key = excluded.source_key,
+          descriptor_extra_json = excluded.descriptor_extra_json,
           message_count = excluded.message_count,
           touched_files_json = excluded.touched_files_json,
           branch_metadata_json = excluded.branch_metadata_json`
       );
 
-      const insertMessage = this.db.prepare(
-        `INSERT INTO messages (
-          id, session_id, agent_id, seq, role, message_type, content,
-          tool_name, parent_id, branch_id, timestamp, metadata_json
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        ON CONFLICT(id) DO UPDATE SET
-          seq = excluded.seq,
-          role = excluded.role,
-          message_type = excluded.message_type,
-          content = excluded.content,
-          tool_name = excluded.tool_name,
-          parent_id = excluded.parent_id,
-          branch_id = excluded.branch_id,
-          timestamp = excluded.timestamp,
-          metadata_json = excluded.metadata_json`
-      );
-
       const insertFts = this.db.prepare(
-        `INSERT INTO messages_fts (
-          message_id, session_id, agent_id, project_id, role, message_type,
-          title_tokens, content_tokens
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO dialog_fts (
+          message_id, session_id, agent_id, project_id, role, timestamp,
+          snippet, title_tokens, content_tokens
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
       );
 
       for (const { session, messages } of sessionsWithMessages) {
-        // Also clear if same session id existed from another source_key
         delFts.run(session.id);
-        delMsg.run(session.id);
+
+        // Keep only pure dialog turns (user/assistant text + summaries); drop all tool_result/tool_call
+        const dialogMessages = messages.filter(
+          (m) =>
+            (m.message_type === "text" && (m.role === "user" || m.role === "assistant")) ||
+            m.message_type === "summary"
+        );
 
         insertSession.run(
           session.id,
@@ -193,54 +187,35 @@ export class HistoryRepository {
           session.source_path,
           session.source_format,
           fileRecord.source_key,
-          messages.length,
+          extraJson,
+          dialogMessages.length,
           JSON.stringify(session.touched_files),
           JSON.stringify(session.branch_metadata)
         );
 
         const titleTokens = session.title ? tokenizeForFts(session.title) : "";
 
-        for (const msg of messages) {
-          insertMessage.run(
+        for (let i = 0; i < dialogMessages.length; i++) {
+          const msg = dialogMessages[i]!;
+          const contentTokens = tokenizeForFts(msg.content);
+          if (!contentTokens && !(i === 0 && titleTokens)) continue;
+
+          const compactSnippet = truncateText(
+            msg.content.replace(/\s+/g, " ").trim(),
+            360
+          );
+
+          insertFts.run(
             msg.id,
             msg.session_id,
             msg.agent_id,
-            msg.seq,
+            session.project_id ?? "",
             msg.role,
-            msg.message_type,
-            msg.content,
-            msg.tool_name,
-            msg.parent_id,
-            msg.branch_id,
-            msg.timestamp,
-            JSON.stringify(msg.metadata)
+            msg.timestamp ?? session.updated_at ?? session.created_at ?? "",
+            compactSnippet,
+            i === 0 ? titleTokens : "",
+            contentTokens
           );
-
-          // Tiered indexing: full text for chat messages, truncated for tool_result
-          let indexableText = msg.content;
-          if (msg.message_type === "tool_result") {
-            if (this.maxToolResultIndexChars <= 0) {
-              indexableText = "";
-            } else {
-              indexableText = truncateText(msg.content, this.maxToolResultIndexChars);
-            }
-          } else if (msg.message_type === "tool_call" && msg.tool_name) {
-            indexableText = `${msg.tool_name} ${truncateText(msg.content, 1000)}`;
-          }
-
-          const contentTokens = tokenizeForFts(indexableText);
-          if (contentTokens || (msg.seq === 0 && titleTokens)) {
-            insertFts.run(
-              msg.id,
-              msg.session_id,
-              msg.agent_id,
-              session.project_id ?? "",
-              msg.role,
-              msg.message_type,
-              msg.seq === 0 ? titleTokens : "",
-              contentTokens
-            );
-          }
         }
       }
 
@@ -278,13 +253,11 @@ export class HistoryRepository {
         .prepare("SELECT id FROM sessions WHERE source_key = ?")
         .all(sourceKey) as Array<{ id: string }>;
 
-      const delFts = this.db.prepare("DELETE FROM messages_fts WHERE session_id = ?");
-      const delMsg = this.db.prepare("DELETE FROM messages WHERE session_id = ?");
+      const delFts = this.db.prepare("DELETE FROM dialog_fts WHERE session_id = ?");
       const delSes = this.db.prepare("DELETE FROM sessions WHERE id = ?");
 
       for (const old of oldSessions) {
         delFts.run(old.id);
-        delMsg.run(old.id);
         delSes.run(old.id);
       }
 
@@ -382,14 +355,14 @@ export class HistoryRepository {
     return row?.project_id ?? null;
   }
 
-  listSessions(params: {
+  listSessionRecords(params: {
     projectId?: string | null;
     agents?: string[];
     excludeAgents?: string[];
     sort?: "updated_desc" | "updated_asc" | "created_desc";
     limit?: number;
     offset?: number;
-  }): Session[] {
+  }): StoredSessionRecord[] {
     const where: string[] = [];
     const args: Array<string | number> = [];
 
@@ -427,11 +400,27 @@ export class HistoryRepository {
     args.push(limit, offset);
 
     const rows = this.db.prepare(sql).all(...args) as unknown as SessionRow[];
-    return rows.map(rowToSession);
+    return rows.map((r) => ({
+      session: rowToSession(r),
+      descriptor_extra: safeJsonObject(r.descriptor_extra_json)
+    }));
   }
 
-  getSession(agentId: string | undefined, sessionId: string): Session | null {
-    // Allow either composite "{agent}:{native}" or bare native_session_id
+  listSessions(params: {
+    projectId?: string | null;
+    agents?: string[];
+    excludeAgents?: string[];
+    sort?: "updated_desc" | "updated_asc" | "created_desc";
+    limit?: number;
+    offset?: number;
+  }): Session[] {
+    return this.listSessionRecords(params).map((r) => r.session);
+  }
+
+  getSessionRecord(
+    agentId: string | undefined,
+    sessionId: string
+  ): StoredSessionRecord | null {
     const compositeId =
       agentId && !sessionId.startsWith(`${agentId}:`)
         ? `${agentId}:${sessionId}`
@@ -448,52 +437,12 @@ export class HistoryRepository {
             .get(agentId, sessionId)
         : this.db
             .prepare("SELECT * FROM sessions WHERE native_session_id = ? LIMIT 1")
-            .get(sessionId))) as SessionRow | undefined;
+            .get(sessionId))) as unknown as SessionRow | undefined;
 
-    return row ? rowToSession(row) : null;
-  }
-
-  getMessages(params: {
-    sessionId: string;
-    branchId?: string;
-    includeToolCalls?: boolean;
-    includeToolResults?: boolean;
-    offset?: number;
-    limit?: number;
-  }): { messages: Message[]; total: number } {
-    const where: string[] = ["session_id = ?"];
-    const args: Array<string | number> = [params.sessionId];
-
-    if (params.branchId) {
-      where.push("(branch_id = ? OR branch_id IS NULL)");
-      args.push(params.branchId);
-    }
-
-    const excludedTypes: string[] = [];
-    if (params.includeToolCalls === false) excludedTypes.push("tool_call");
-    if (params.includeToolResults === false) excludedTypes.push("tool_result");
-    if (excludedTypes.length > 0) {
-      where.push(`message_type NOT IN (${excludedTypes.map(() => "?").join(",")})`);
-      args.push(...excludedTypes);
-    }
-
-    const whereClause = where.join(" AND ");
-    const countRow = this.db
-      .prepare(`SELECT COUNT(*) AS cnt FROM messages WHERE ${whereClause}`)
-      .get(...args) as { cnt: number };
-
-    const limit = Math.min(Math.max(params.limit ?? 50, 1), 500);
-    const offset = Math.max(params.offset ?? 0, 0);
-
-    const rows = this.db
-      .prepare(
-        `SELECT * FROM messages WHERE ${whereClause} ORDER BY seq ASC LIMIT ? OFFSET ?`
-      )
-      .all(...args, limit, offset) as unknown as MessageRow[];
-
+    if (!row) return null;
     return {
-      messages: rows.map(rowToMessage),
-      total: countRow?.cnt ?? 0
+      session: rowToSession(row),
+      descriptor_extra: safeJsonObject(row.descriptor_extra_json)
     };
   }
 
@@ -502,56 +451,47 @@ export class HistoryRepository {
     projectId?: string | null;
     agents?: string[];
     roles?: string[];
-    includeToolResults?: boolean;
     limit?: number;
   }): SearchHit[] {
     if (!params.ftsQuery) return [];
 
-    const where: string[] = ["messages_fts MATCH ?"];
+    const where: string[] = ["dialog_fts MATCH ?"];
     const args: Array<string | number> = [params.ftsQuery];
 
     if (params.projectId) {
-      where.push("messages_fts.project_id = ?");
+      where.push("dialog_fts.project_id = ?");
       args.push(params.projectId);
     }
 
     if (params.agents && params.agents.length > 0 && !params.agents.includes("all")) {
-      where.push(`messages_fts.agent_id IN (${params.agents.map(() => "?").join(",")})`);
+      where.push(`dialog_fts.agent_id IN (${params.agents.map(() => "?").join(",")})`);
       args.push(...params.agents);
     }
 
     if (params.roles && params.roles.length > 0) {
-      where.push(`messages_fts.role IN (${params.roles.map(() => "?").join(",")})`);
+      where.push(`dialog_fts.role IN (${params.roles.map(() => "?").join(",")})`);
       args.push(...params.roles);
     }
 
-    if (!params.includeToolResults) {
-      where.push("messages_fts.message_type != 'tool_result'");
-    }
-
-    // Fetch a slightly wider pool to apply recency decay re-ranking in JS
     const rawLimit = Math.min(Math.max((params.limit ?? 20) * 3, 30), 150);
     args.push(rawLimit);
 
     const sql = `
       SELECT
-        m.id AS message_id,
-        m.session_id,
+        dialog_fts.message_id,
+        dialog_fts.session_id,
         s.native_session_id,
-        m.agent_id,
+        dialog_fts.agent_id,
         s.project_id,
         p.canonical_root_path AS project_path,
         s.title AS session_title,
-        m.role,
-        m.message_type,
-        m.tool_name,
-        m.content,
-        COALESCE(m.timestamp, s.updated_at, s.created_at) AS timestamp,
+        dialog_fts.role,
+        dialog_fts.timestamp,
+        dialog_fts.snippet,
         s.source_path,
-        bm25(messages_fts, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 3.0, 1.0) AS rank_score
-      FROM messages_fts
-      INNER JOIN messages m ON m.id = messages_fts.message_id
-      INNER JOIN sessions s ON s.id = m.session_id
+        bm25(dialog_fts, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 3.0, 1.0) AS rank_score
+      FROM dialog_fts
+      INNER JOIN sessions s ON s.id = dialog_fts.session_id
       LEFT JOIN projects p ON p.project_id = s.project_id
       WHERE ${where.join(" AND ")}
       ORDER BY rank_score ASC
@@ -567,30 +507,20 @@ export class HistoryRepository {
       project_path: string | null;
       session_title: string | null;
       role: MessageRole;
-      message_type: MessageType;
-      tool_name: string | null;
-      content: string;
       timestamp: string | null;
+      snippet: string;
       source_path: string;
       rank_score: number;
     }>;
 
     const nowMs = Date.now();
     const hits: SearchHit[] = rows.map((r) => {
-      // bm25 in SQLite FTS5 is negative (more negative = better match)
       const baseRelevance = Math.abs(r.rank_score || 0.1);
       const tsMs = r.timestamp ? Date.parse(r.timestamp) : NaN;
       const ageDays = Number.isNaN(tsMs) ? 30 : Math.max(0, (nowMs - tsMs) / 86_400_000);
-      // Gentle recency boost: recent sessions get up to 1.5x boost
       const recencyBoost = 1 + 0.5 / (1 + ageDays / 14);
-      const typeBoost =
-        r.message_type === "text" || r.message_type === "summary"
-          ? 1.2
-          : r.message_type === "tool_call"
-            ? 0.85
-            : 0.5;
+      const score = Number((baseRelevance * recencyBoost).toFixed(4));
 
-      const score = Number((baseRelevance * recencyBoost * typeBoost).toFixed(4));
       return {
         message_id: r.message_id,
         session_id: r.session_id,
@@ -600,11 +530,11 @@ export class HistoryRepository {
         project_path: r.project_path,
         session_title: r.session_title,
         role: r.role,
-        message_type: r.message_type,
-        tool_name: r.tool_name,
-        content: r.content,
-        snippet: truncateText(r.content.replace(/\s+/g, " ").trim(), 400),
-        timestamp: r.timestamp,
+        message_type: r.role === "system" ? "summary" : "text",
+        tool_name: null,
+        content: r.snippet,
+        snippet: r.snippet,
+        timestamp: r.timestamp || null,
         source_path: r.source_path,
         score
       };
@@ -678,24 +608,10 @@ interface SessionRow {
   updated_at: string | null;
   source_path: string;
   source_format: string;
+  descriptor_extra_json: string;
   message_count: number;
   touched_files_json: string;
   branch_metadata_json: string;
-}
-
-interface MessageRow {
-  id: string;
-  session_id: string;
-  agent_id: string;
-  seq: number;
-  role: MessageRole;
-  message_type: MessageType;
-  content: string;
-  tool_name: string | null;
-  parent_id: string | null;
-  branch_id: string | null;
-  timestamp: string | null;
-  metadata_json: string;
 }
 
 function rowToSession(r: SessionRow): Session {
@@ -713,23 +629,6 @@ function rowToSession(r: SessionRow): Session {
     message_count: r.message_count,
     touched_files: safeJsonArray<string>(r.touched_files_json),
     branch_metadata: safeJsonObject(r.branch_metadata_json)
-  };
-}
-
-function rowToMessage(r: MessageRow): Message {
-  return {
-    id: r.id,
-    session_id: r.session_id,
-    agent_id: r.agent_id,
-    seq: r.seq,
-    role: r.role,
-    message_type: r.message_type,
-    content: r.content,
-    tool_name: r.tool_name,
-    parent_id: r.parent_id,
-    branch_id: r.branch_id,
-    timestamp: r.timestamp,
-    metadata: safeJsonObject(r.metadata_json)
   };
 }
 

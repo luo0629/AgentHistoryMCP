@@ -92,9 +92,9 @@ export function createMcpServer(runtime: AgentHistoryRuntime): McpServer {
   server.registerTool(
     "search_history",
     {
-      title: "Search Cross-Agent History",
+      title: "Search Cross-Agent Dialog History",
       description:
-        "Full-text search (supporting Chinese, English, and camelCase/snake_case code identifiers) across local session histories of all discovered AI Coding Agents. Returns ranked snippets with provenance.",
+        "Full-text search across pure user/assistant dialog turns (Chinese, English, and camelCase/snake_case code identifiers) across all discovered AI Coding Agents. Tool outputs are excluded for high signal-to-noise ratio.",
       inputSchema: {
         query: z
           .string()
@@ -109,14 +109,9 @@ export function createMcpServer(runtime: AgentHistoryRuntime): McpServer {
           .optional()
           .describe("Optional agent_ids to search (e.g. ['codex', 'claude']). Defaults to all."),
         roles: z
-          .array(z.enum(["user", "assistant", "system", "tool"]))
+          .array(z.enum(["user", "assistant", "system"]))
           .optional()
-          .describe("Optional message roles filter."),
-        include_tool_results: z
-          .boolean()
-          .optional()
-          .default(false)
-          .describe("Whether to include verbose tool outputs in search results (default false)."),
+          .describe("Optional dialog roles filter."),
         limit: z
           .number()
           .int()
@@ -135,7 +130,6 @@ export function createMcpServer(runtime: AgentHistoryRuntime): McpServer {
           projectPath: args.project_path,
           agents: args.agents,
           roles: args.roles,
-          includeToolResults: args.include_tool_results,
           limit: args.limit
         });
 
@@ -213,9 +207,9 @@ export function createMcpServer(runtime: AgentHistoryRuntime): McpServer {
   server.registerTool(
     "read_session",
     {
-      title: "Read Session Messages",
+      title: "Read Session Dialog (Live)",
       description:
-        "Read paginated messages from a specific session (supports tree branches for Pi/Claude and optional filtering of tool calls/results).",
+        "Read paginated user/assistant dialog turns live from the original session file (supports tree branches for Pi/Claude; verbose tool outputs are omitted).",
       inputSchema: {
         agent: z
           .string()
@@ -232,13 +226,8 @@ export function createMcpServer(runtime: AgentHistoryRuntime): McpServer {
         include_tool_calls: z
           .boolean()
           .optional()
-          .default(true)
-          .describe("Include tool invocation entries (default true)."),
-        include_tool_results: z
-          .boolean()
-          .optional()
           .default(false)
-          .describe("Include raw tool execution output entries (default false)."),
+          .describe("Include compact tool invocation names/arguments (default false — pure dialog only)."),
         offset: z
           .number()
           .int()
@@ -264,7 +253,6 @@ export function createMcpServer(runtime: AgentHistoryRuntime): McpServer {
           sessionId: args.session_id,
           branchId: args.branch_id,
           includeToolCalls: args.include_tool_calls,
-          includeToolResults: args.include_tool_results,
           offset: args.offset,
           limit: args.limit
         });

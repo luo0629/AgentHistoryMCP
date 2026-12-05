@@ -2,6 +2,7 @@ import type { AppConfig, Message, Project, Session } from "../models/types.js";
 import type { HistoryRepository } from "../storage/repositories.js";
 import type { IndexingService } from "./indexing-service.js";
 import type { ProjectResolver } from "./project-resolver.js";
+import type { LiveSessionReader } from "./live-reader.js";
 import { redactSecrets } from "../utils/redaction.js";
 
 export class SessionService {
@@ -9,6 +10,7 @@ export class SessionService {
     private readonly repo: HistoryRepository,
     private readonly indexing: IndexingService,
     private readonly projectResolver: ProjectResolver,
+    private readonly liveReader: LiveSessionReader,
     private readonly config: AppConfig
   ) {}
 
@@ -36,12 +38,15 @@ export class SessionService {
     return { project_id: projectId, sessions };
   }
 
+  /**
+   * Look up the session catalog card by ID, then read pure dialog messages live
+   * directly from the original agent session file on disk.
+   */
   async readSession(params: {
     agent?: string;
     sessionId: string;
     branchId?: string;
     includeToolCalls?: boolean;
-    includeToolResults?: boolean;
     offset?: number;
     limit?: number;
   }): Promise<{
@@ -53,11 +58,11 @@ export class SessionService {
     messages: Message[];
   }> {
     await this.indexing.sync();
-    const session = this.repo.getSession(params.agent, params.sessionId);
+    const record = this.repo.getSessionRecord(params.agent, params.sessionId);
     const offset = Math.max(params.offset ?? 0, 0);
     const limit = Math.min(Math.max(params.limit ?? 50, 1), 500);
 
-    if (!session) {
+    if (!record) {
       return {
         session: null,
         total_messages: 0,
@@ -68,14 +73,13 @@ export class SessionService {
       };
     }
 
-    const { messages: rawMessages, total } = this.repo.getMessages({
-      sessionId: session.id,
-      branchId: params.branchId,
-      includeToolCalls: params.includeToolCalls ?? true,
-      includeToolResults: params.includeToolResults ?? false,
-      offset,
-      limit
-    });
+    const { session, messages: rawMessages, total } =
+      await this.liveReader.readSessionMessages(record, {
+        branchId: params.branchId,
+        includeToolCalls: params.includeToolCalls ?? false,
+        offset,
+        limit
+      });
 
     const shouldRedact = this.config.privacy.redactSecrets;
     const messages = rawMessages.map((m) => ({

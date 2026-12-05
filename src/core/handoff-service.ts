@@ -7,6 +7,7 @@ import type {
 import type { HistoryRepository } from "../storage/repositories.js";
 import type { IndexingService } from "./indexing-service.js";
 import type { ProjectResolver } from "./project-resolver.js";
+import type { LiveSessionReader } from "./live-reader.js";
 import { normalizePath } from "../utils/paths.js";
 import { redactSecrets, truncateText } from "../utils/redaction.js";
 
@@ -23,12 +24,13 @@ export class HandoffService {
     private readonly repo: HistoryRepository,
     private readonly indexing: IndexingService,
     private readonly projectResolver: ProjectResolver,
+    private readonly liveReader: LiveSessionReader,
     private readonly config: AppConfig
   ) {}
 
   /**
-   * Assemble a high-signal handoff context pack for switching from one Coding Agent to another
-   * on the same project. Never invokes external LLMs; strictly respects character budget.
+   * Locate the latest 1..N sessions for this project in other agents via the lightweight
+   * project-tag catalog, then read pure user/assistant dialog live from their original files.
    */
   async getHandoffContext(params: GetHandoffParams): Promise<HandoffContext> {
     await this.indexing.sync();
@@ -42,7 +44,7 @@ export class HandoffService {
       100_000
     );
 
-    const sessions = this.repo.listSessions({
+    const sessionRecords = this.repo.listSessionRecords({
       projectId,
       agents: params.sourceAgents,
       excludeAgents,
@@ -57,33 +59,34 @@ export class HandoffService {
     let truncated = false;
 
     const perSessionBudget = Math.max(
-      Math.floor(budgetChars / Math.max(sessions.length, 1)),
+      Math.floor(budgetChars / Math.max(sessionRecords.length, 1)),
       1500
     );
 
-    for (const ses of sessions) {
+    for (const rec of sessionRecords) {
       if (usedChars >= budgetChars) {
         truncated = true;
         break;
       }
 
-      includedAgents.add(ses.agent_id);
-
-      // Prefer active branch if tree session has one
       const activeBranch =
-        typeof ses.branch_metadata?.active_branch_id === "string"
-          ? ses.branch_metadata.active_branch_id
+        typeof rec.session.branch_metadata?.active_branch_id === "string"
+          ? rec.session.branch_metadata.active_branch_id
           : undefined;
 
-      // Read core conversation messages (skip noisy tool_result by default)
-      const { messages: coreMsgs } = this.repo.getMessages({
-        sessionId: ses.id,
+      // Read pure dialog live from the original file (no tool_result noise)
+      const live = await this.liveReader.readSessionMessages(rec, {
         branchId: activeBranch,
-        includeToolCalls: true,
-        includeToolResults: false,
+        includeToolCalls: false,
         offset: 0,
         limit: 400
       });
+
+      const ses = live.session;
+      const coreMsgs = live.messages;
+      if (coreMsgs.length === 0) continue;
+
+      includedAgents.add(ses.agent_id);
 
       const firstUser = coreMsgs.find(
         (m) => m.role === "user" && m.message_type === "text" && m.content.trim().length > 0
@@ -92,18 +95,15 @@ export class HandoffService {
         ? truncateText(redactSecrets(firstUser.content, shouldRedact), 1200)
         : null;
 
-      // Budget remaining for this session
       const sessionBudget = Math.min(perSessionBudget, budgetChars - usedChars);
       let sessionChars = (initialRequest?.length ?? 0) + (ses.title?.length ?? 0) + 200;
 
-      // Prioritize the latest turns working backwards from the end of the session
       const selected: Message[] = [];
       for (let i = coreMsgs.length - 1; i >= 0; i--) {
         const m = coreMsgs[i]!;
         if (firstUser && m.id === firstUser.id) continue;
 
-        const maxSingleMsg = m.message_type === "tool_call" ? 400 : 2200;
-        const text = truncateText(redactSecrets(m.content, shouldRedact), maxSingleMsg);
+        const text = truncateText(redactSecrets(m.content, shouldRedact), 2200);
         if (sessionChars + text.length > sessionBudget && selected.length >= 2) {
           truncated = true;
           break;
@@ -128,7 +128,7 @@ export class HandoffService {
         created_at: ses.created_at,
         updated_at: ses.updated_at,
         source_path: ses.source_path,
-        message_count: ses.message_count,
+        message_count: live.total,
         touched_files: ses.touched_files.slice(0, 30),
         initial_request: initialRequest,
         recent_messages: selected.map((m) => ({
@@ -153,7 +153,7 @@ export class HandoffService {
       total_chars: usedChars,
       truncated,
       read_hint:
-        "Use `read_session(agent, session_id, offset, limit)` to inspect omitted middle turns or tool outputs, or `search_history(query, project_path)` to locate specific decisions."
+        "Dialog turns above were read live from each tool's original session files (tool_result omitted). Call `read_session(agent, session_id, offset, limit)` for omitted middle turns."
     };
   }
 }

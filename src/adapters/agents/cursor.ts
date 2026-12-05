@@ -67,6 +67,38 @@ export class CursorAdapter extends SqliteReadOnlyBase {
     return descriptors;
   }
 
+  override async readSingleSession(
+    desc: SessionDescriptor,
+    nativeSessionId: string
+  ): Promise<ParsedSession | null> {
+    return this.withReadOnlyDb(desc.source_path, (db) => {
+      const tables = this.getTableNames(db);
+      if (!tables.has("cursorDiskKV")) return null;
+      const row = db
+        .prepare("SELECT value FROM cursorDiskKV WHERE key = ?")
+        .get(`composerData:${nativeSessionId}`) as
+        | { value: string | Uint8Array | null }
+        | undefined;
+      const composerData = row ? decodeKvJson(row.value) : null;
+      if (!composerData) return null;
+
+      const bubbleStmt = db.prepare("SELECT value FROM cursorDiskKV WHERE key = ?");
+      const allBubblesFallbackStmt = db.prepare(
+        "SELECT key, value FROM cursorDiskKV WHERE key >= ? AND key < ? LIMIT 400"
+      );
+
+      return this.parseOneComposer(
+        nativeSessionId,
+        composerData,
+        null,
+        desc,
+        bubbleStmt,
+        allBubblesFallbackStmt,
+        []
+      );
+    });
+  }
+
   async parseDescriptor(desc: SessionDescriptor): Promise<ParsedSession[]> {
     const warnings: string[] = [];
     const wsStorageDir =
@@ -120,186 +152,180 @@ export class CursorAdapter extends SqliteReadOnlyBase {
           typeof composerData.composerId === "string"
             ? composerData.composerId
             : rowKey.slice("composerData:".length);
-        const sessionId = this.makeSessionId(composerId);
-        const touchedFiles = new Set<string>();
-        const messages: Message[] = [];
-        let seq = 0;
+        const parsed = this.parseOneComposer(
+          composerId,
+          composerData,
+          composerToCwd.get(composerId) ?? null,
+          desc,
+          bubbleStmt,
+          allBubblesFallbackStmt,
+          warnings
+        );
+        if (parsed) parsedSessions.push(parsed);
+      }
 
-        // Modern Cursor stores headers in fullConversationHeadersOnly -> bubbleId:<cid>:<bid>
-        const headers = Array.isArray(composerData.fullConversationHeadersOnly)
-          ? composerData.fullConversationHeadersOnly
-          : [];
+      return parsedSessions;
+    });
+  }
 
-        const bubbleObjects: Array<Record<string, unknown>> = [];
-        if (headers.length > 0) {
-          for (const h of headers) {
-            const bid =
-              h && typeof h === "object"
-                ? String((h as Record<string, unknown>).bubbleId ?? "")
-                : typeof h === "string"
-                  ? h
-                  : "";
-            if (!bid) continue;
-            const bRow = bubbleStmt.get(`bubbleId:${composerId}:${bid}`) as
-              | { value: string | Uint8Array | null }
-              | undefined;
-            const bObj = bRow ? decodeKvJson(bRow.value) : null;
-            if (bObj) bubbleObjects.push(bObj);
-          }
-        } else if (Array.isArray(composerData.conversation)) {
-          // Older Cursor format: inline conversation array
-          for (const item of composerData.conversation) {
-            if (item && typeof item === "object") {
-              bubbleObjects.push(item as Record<string, unknown>);
-            }
-          }
-        } else {
-          // Fallback: indexed B-Tree range scan for bubbleId:<composerId>:*
-          const bRows = allBubblesFallbackStmt.all(
-            `bubbleId:${composerId}:`,
-            `bubbleId:${composerId};`
-          ) as Array<{ key: string; value: string | Uint8Array | null }>;
-          for (const br of bRows) {
-            const bObj = decodeKvJson(br.value);
-            if (bObj) bubbleObjects.push(bObj);
-          }
+  private parseOneComposer(
+    composerId: string,
+    composerData: Record<string, unknown>,
+    mappedCwd: string | null,
+    desc: SessionDescriptor,
+    bubbleStmt: { get: (...args: string[]) => unknown },
+    allBubblesFallbackStmt: { all: (...args: string[]) => unknown[] },
+    warnings: string[]
+  ): ParsedSession | null {
+    const sessionId = this.makeSessionId(composerId);
+    const touchedFiles = new Set<string>();
+    const messages: Message[] = [];
+    let seq = 0;
+
+    const headers = Array.isArray(composerData.fullConversationHeadersOnly)
+      ? composerData.fullConversationHeadersOnly
+      : [];
+
+    const bubbleObjects: Array<Record<string, unknown>> = [];
+    if (headers.length > 0) {
+      for (const h of headers) {
+        const bid =
+          h && typeof h === "object"
+            ? String((h as Record<string, unknown>).bubbleId ?? "")
+            : typeof h === "string"
+              ? h
+              : "";
+        if (!bid) continue;
+        const bRow = bubbleStmt.get(`bubbleId:${composerId}:${bid}`) as
+          | { value: string | Uint8Array | null }
+          | undefined;
+        const bObj = bRow ? decodeKvJson(bRow.value) : null;
+        if (bObj) bubbleObjects.push(bObj);
+      }
+    } else if (Array.isArray(composerData.conversation)) {
+      for (const item of composerData.conversation) {
+        if (item && typeof item === "object") {
+          bubbleObjects.push(item as Record<string, unknown>);
         }
+      }
+    } else {
+      const bRows = allBubblesFallbackStmt.all(
+        `bubbleId:${composerId}:`,
+        `bubbleId:${composerId};`
+      ) as Array<{ key: string; value: string | Uint8Array | null }>;
+      for (const br of bRows) {
+        const bObj = decodeKvJson(br.value);
+        if (bObj) bubbleObjects.push(bObj);
+      }
+    }
 
-        let createdAt = toIsoTimestamp(composerData.createdAt);
-        let updatedAt = toIsoTimestamp(composerData.lastUpdatedAt ?? composerData.updatedAt);
+    let createdAt = toIsoTimestamp(composerData.createdAt);
+    let updatedAt = toIsoTimestamp(composerData.lastUpdatedAt ?? composerData.updatedAt);
 
-        for (let i = 0; i < bubbleObjects.length; i++) {
-          const b = bubbleObjects[i]!;
-          // Cursor bubble.type: 1 = user, 2 = assistant
-          const bType = b.type;
-          const role =
-            bType === 1 || String(b.role ?? "").toLowerCase() === "user"
-              ? "user"
-              : "assistant";
-          const ts = toIsoTimestamp(b.createdAt ?? b.timestamp);
-          if (ts) {
-            if (!createdAt || ts < createdAt) createdAt = ts;
-            if (!updatedAt || ts > updatedAt) updatedAt = ts;
-          }
+    for (let i = 0; i < bubbleObjects.length; i++) {
+      const b = bubbleObjects[i]!;
+      const bType = b.type;
+      const role =
+        bType === 1 || String(b.role ?? "").toLowerCase() === "user"
+          ? "user"
+          : "assistant";
+      const ts = toIsoTimestamp(b.createdAt ?? b.timestamp);
+      if (ts) {
+        if (!createdAt || ts < createdAt) createdAt = ts;
+        if (!updatedAt || ts > updatedAt) updatedAt = ts;
+      }
 
-          const rawText =
-            typeof b.text === "string" && b.text.trim()
-              ? b.text
-              : typeof b.rawText === "string" && b.rawText.trim()
-                ? b.rawText
-                : "";
-          const text = this.cleanText(rawText);
-          if (text) {
+      const rawText =
+        typeof b.text === "string" && b.text.trim()
+          ? b.text
+          : typeof b.rawText === "string" && b.rawText.trim()
+            ? b.rawText
+            : "";
+      const text = this.cleanText(rawText);
+      if (text) {
+        messages.push({
+          id: this.makeMessageId(composerId, `${String(b.bubbleId ?? i)}_${seq}`),
+          session_id: sessionId,
+          agent_id: this.agentId,
+          seq: seq++,
+          role,
+          message_type: "text",
+          content: text,
+          tool_name: null,
+          parent_id: null,
+          branch_id: null,
+          timestamp: ts,
+          metadata: {}
+        });
+      }
+
+      if (b.toolFormerData && typeof b.toolFormerData === "object") {
+        const tf = b.toolFormerData as Record<string, unknown>;
+        const toolName = String(tf.name ?? tf.tool ?? "tool");
+        if (!isSelfMcpTool(toolName)) {
+          const rawArgs = tf.rawArgs ?? tf.params ?? "";
+          extractFilePathsFromArgs(rawArgs, touchedFiles);
+          const argStr = this.cleanText(
+            typeof rawArgs === "string" ? rawArgs : JSON.stringify(rawArgs)
+          );
+          if (argStr || toolName) {
             messages.push({
-              id: this.makeMessageId(composerId, `${String(b.bubbleId ?? i)}_${seq}`),
+              id: this.makeMessageId(composerId, `${String(b.bubbleId ?? i)}_tc_${seq}`),
               session_id: sessionId,
               agent_id: this.agentId,
               seq: seq++,
-              role,
-              message_type: "text",
-              content: text,
-              tool_name: null,
+              role: "assistant",
+              message_type: "tool_call",
+              content: argStr || `Called ${toolName}`,
+              tool_name: toolName,
               parent_id: null,
               branch_id: null,
               timestamp: ts,
               metadata: {}
             });
           }
-
-          if (b.toolFormerData && typeof b.toolFormerData === "object") {
-            const tf = b.toolFormerData as Record<string, unknown>;
-            const toolName = String(tf.name ?? tf.tool ?? "tool");
-            if (!isSelfMcpTool(toolName)) {
-              const rawArgs = tf.rawArgs ?? tf.params ?? "";
-              extractFilePathsFromArgs(rawArgs, touchedFiles);
-              const argStr = this.cleanText(
-                typeof rawArgs === "string" ? rawArgs : JSON.stringify(rawArgs)
-              );
-              if (argStr || toolName) {
-                messages.push({
-                  id: this.makeMessageId(composerId, `${String(b.bubbleId ?? i)}_tc_${seq}`),
-                  session_id: sessionId,
-                  agent_id: this.agentId,
-                  seq: seq++,
-                  role: "assistant",
-                  message_type: "tool_call",
-                  content: argStr || `Called ${toolName}`,
-                  tool_name: toolName,
-                  parent_id: null,
-                  branch_id: null,
-                  timestamp: ts,
-                  metadata: {}
-                });
-              }
-
-              if (tf.result !== undefined && tf.result !== null) {
-                const resStr = this.cleanText(
-                  typeof tf.result === "string" ? tf.result : JSON.stringify(tf.result)
-                );
-                if (resStr) {
-                  messages.push({
-                    id: this.makeMessageId(composerId, `${String(b.bubbleId ?? i)}_tr_${seq}`),
-                    session_id: sessionId,
-                    agent_id: this.agentId,
-                    seq: seq++,
-                    role: "tool",
-                    message_type: "tool_result",
-                    content: resStr,
-                    tool_name: toolName,
-                    parent_id: null,
-                    branch_id: null,
-                    timestamp: ts,
-                    metadata: {}
-                  });
-                }
-              }
-            }
-          }
-
-          // Collect referenced file paths from bubble context if present
-          if (Array.isArray(b.relevantFiles)) {
-            for (const f of b.relevantFiles) {
-              if (typeof f === "string" && f.trim()) {
-                touchedFiles.add(f.replace(/\\/g, "/"));
-              }
-            }
-          }
         }
-
-        if (messages.length === 0) continue;
-
-        const cwd =
-          composerToCwd.get(composerId) ??
-          (typeof composerData.workspacePath === "string"
-            ? normalizePath(composerData.workspacePath)
-            : null);
-
-        parsedSessions.push({
-          session: {
-            id: sessionId,
-            agent_id: this.agentId,
-            native_session_id: composerId,
-            project_id: null,
-            title:
-              typeof composerData.name === "string" && composerData.name.trim()
-                ? composerData.name.trim()
-                : inferTitleFromMessages(messages),
-            cwd,
-            created_at: createdAt,
-            updated_at: updatedAt,
-            source_path: desc.source_path,
-            source_format: desc.source_format,
-            message_count: messages.length,
-            touched_files: [...touchedFiles].slice(0, 100),
-            branch_metadata: {}
-          },
-          messages,
-          warnings
-        });
       }
 
-      return parsedSessions;
-    });
+      if (Array.isArray(b.relevantFiles)) {
+        for (const f of b.relevantFiles) {
+          if (typeof f === "string" && f.trim()) {
+            touchedFiles.add(f.replace(/\\/g, "/"));
+          }
+        }
+      }
+    }
+
+    if (messages.length === 0) return null;
+
+    const cwd =
+      mappedCwd ??
+      (typeof composerData.workspacePath === "string"
+        ? normalizePath(composerData.workspacePath)
+        : null);
+
+    return {
+      session: {
+        id: sessionId,
+        agent_id: this.agentId,
+        native_session_id: composerId,
+        project_id: null,
+        title:
+          typeof composerData.name === "string" && composerData.name.trim()
+            ? composerData.name.trim()
+            : inferTitleFromMessages(messages),
+        cwd,
+        created_at: createdAt,
+        updated_at: updatedAt,
+        source_path: desc.source_path,
+        source_format: desc.source_format,
+        message_count: messages.length,
+        touched_files: [...touchedFiles].slice(0, 100),
+        branch_metadata: {}
+      },
+      messages,
+      warnings
+    };
   }
 
   /**

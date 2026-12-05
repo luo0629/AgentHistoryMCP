@@ -6,6 +6,7 @@ import { HistoryRepository } from "./storage/repositories.js";
 import { AdapterRegistry } from "./core/registry.js";
 import { ProjectResolver } from "./core/project-resolver.js";
 import { IndexingService } from "./core/indexing-service.js";
+import { LiveSessionReader } from "./core/live-reader.js";
 import { SearchService } from "./core/search-service.js";
 import { SessionService } from "./core/session-service.js";
 import { HandoffService } from "./core/handoff-service.js";
@@ -24,6 +25,7 @@ export class AgentHistoryRuntime {
   public readonly registry: AdapterRegistry;
   public readonly projectResolver: ProjectResolver;
   public readonly indexing: IndexingService;
+  public readonly liveReader: LiveSessionReader;
   public readonly search: SearchService;
   public readonly session: SessionService;
   public readonly handoff: HandoffService;
@@ -33,10 +35,7 @@ export class AgentHistoryRuntime {
     const dbPath = options.dbPath ?? this.config.general.databasePath;
 
     this.indexDb = new IndexDatabase(dbPath);
-    this.repo = new HistoryRepository(
-      this.indexDb,
-      this.config.general.maxToolResultIndexChars
-    );
+    this.repo = new HistoryRepository(this.indexDb);
     this.registry = new AdapterRegistry(this.config, options.adapters);
     this.projectResolver = new ProjectResolver(this.repo, this.config);
     this.indexing = new IndexingService(
@@ -46,6 +45,7 @@ export class AgentHistoryRuntime {
       this.projectResolver,
       this.config
     );
+    this.liveReader = new LiveSessionReader(this.registry);
     this.search = new SearchService(
       this.repo,
       this.indexing,
@@ -56,12 +56,14 @@ export class AgentHistoryRuntime {
       this.repo,
       this.indexing,
       this.projectResolver,
+      this.liveReader,
       this.config
     );
     this.handoff = new HandoffService(
       this.repo,
       this.indexing,
       this.projectResolver,
+      this.liveReader,
       this.config
     );
   }

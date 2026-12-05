@@ -48,19 +48,20 @@ flowchart TB
         Adapters["15+ Local Agent Adapters"]
     end
 
-    Sources[("Local Agent Histories\n(Read-Only Original Files)")]
-    Cache[("~/.agent-history/index.db\n(Rebuildable SQLite FTS5 Cache)")]
+    Sources[("Local Agent Histories\n(Live Read-Only Source Files)")]
+    Cache[("~/.agent-history/index.db\n(Lightweight Project Catalog + Pure-Dialog FTS5)")]
 
     Clients <-->|MCP STDIO| Tools
     Tools --> Core --> Base --> Adapters
-    Adapters -.->|Read-Only| Sources
-    Core <-->|Incremental Sync| Cache
+    Adapters -.->|Live Dialog Read| Sources
+    Core <-->|Project Tags & FTS5| Cache
 ```
 
 ---
 
 ## 核心特性
 
+- **零正文副本、不存 `tool_result`**：`~/.agent-history/index.db` **不复制完整聊天正文、彻底丢弃冗长 `tool_result`**，只保存极轻的“项目标签目录卡片”（哪个文件属于哪个项目）与纯对话 FTS5 倒排索引；`get_handoff_context` 与 `read_session` 直接按卡片定位原始文件**现场直读**最新纯对话。
 - **一处接入，全工具打通**：内置 4 大可复用存储原型基类，原生适配 **15+ 主流 CLI 与 IDE Coding Agent**。
 - **专为“切换工具”打造的交接能力**：`get_handoff_context` 自动排除当前工具（`exclude_agent`），按字符预算精准提取其他工具里同一项目的初始目标、最新对话与修改文件列表。
 - **中英文 + 代码标识符混合检索**：利用 Node 原生 `Intl.Segmenter("zh-CN")` 分词 + 驼峰/下划线标识符切分 + SQLite FTS5 BM25 相关性与时间衰减排序。
@@ -147,7 +148,7 @@ npm link
 | **`get_handoff_context`** | 一键组装目标项目的跨 Agent 交接上下文包 | 刚切到新工具：“接手我刚才在别的工具里的工作进度” |
 | **`search_history`** | 跨工具中英文 + 代码标识符全文检索 | “搜一下我们之前是怎么定鉴权和缓存方案的” |
 | **`list_sessions`** | 按项目 / Agent / 时间查看历史会话列表 | “列出 Arclight 最近一周在各个工具里的会话” |
-| **`read_session`** | 分页或按分支读取指定会话的详细消息 | 针对某条搜索结果或交接摘要展开完整上下文 |
+| **`read_session`** | 按项目卡片定位原始文件，**现场直读**分页或指定分支的纯对话 | 针对某条搜索结果或交接摘要展开完整对话上下文 |
 | **`list_projects`** | 列出本机所有已聚合项目及活跃工具分布 | “我本机有哪些项目留下过 AI 会话历史？” |
 | **`get_agents_status`** | 五维探测所有适配器健康状态并支持手动刷新 | 排查某个工具是否被识别、目录权限和索引进度 |
 

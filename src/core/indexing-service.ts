@@ -273,7 +273,7 @@ export class IndexingService {
         indexed_at: new Date().toISOString()
       };
 
-      this.repo.saveIndexedFileSessions(record, readySessions);
+      this.repo.saveIndexedFileSessions(record, desc.extra ?? {}, readySessions);
       return true;
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -289,7 +289,7 @@ export class IndexingService {
         error_message: msg,
         indexed_at: new Date().toISOString()
       };
-      this.repo.saveIndexedFileSessions(errRecord, []);
+      this.repo.saveIndexedFileSessions(errRecord, desc.extra ?? {}, []);
       return false;
     }
   }

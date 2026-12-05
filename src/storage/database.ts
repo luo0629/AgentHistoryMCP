@@ -85,8 +85,7 @@ export class IndexDatabase {
 
   resetAll(): void {
     this.withTransaction(() => {
-      this.db.exec("DELETE FROM messages_fts;");
-      this.db.exec("DELETE FROM messages;");
+      this.db.exec("DELETE FROM dialog_fts;");
       this.db.exec("DELETE FROM sessions;");
       this.db.exec("DELETE FROM indexed_files;");
       this.db.exec("DELETE FROM projects;");

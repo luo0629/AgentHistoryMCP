@@ -10,7 +10,6 @@ export interface SearchHistoryParams {
   projectPath?: string;
   agents?: string[];
   roles?: string[];
-  includeToolResults?: boolean;
   limit?: number;
 }
 
@@ -49,7 +48,6 @@ export class SearchService {
       projectId,
       agents: params.agents,
       roles: params.roles,
-      includeToolResults: params.includeToolResults ?? false,
       limit: params.limit ?? 20
     });
 

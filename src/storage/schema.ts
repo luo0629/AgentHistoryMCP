@@ -1,5 +1,10 @@
-export const CURRENT_SCHEMA_VERSION = "2";
+export const CURRENT_SCHEMA_VERSION = "3";
 
+/**
+ * Schema v3: Ultra-lightweight project catalog + pure-dialog FTS5 index.
+ * - No `messages` table copy (session bodies are read live from original source files).
+ * - No `tool_result` storage or indexing (dialog content only).
+ */
 export const SCHEMA_DDL = `
 CREATE TABLE IF NOT EXISTS meta (
   key TEXT PRIMARY KEY,
@@ -43,6 +48,7 @@ CREATE TABLE IF NOT EXISTS sessions (
   source_path TEXT NOT NULL,
   source_format TEXT NOT NULL,
   source_key TEXT NOT NULL,
+  descriptor_extra_json TEXT NOT NULL DEFAULT '{}',
   message_count INTEGER NOT NULL DEFAULT 0,
   touched_files_json TEXT NOT NULL DEFAULT '[]',
   branch_metadata_json TEXT NOT NULL DEFAULT '{}'
@@ -57,35 +63,14 @@ CREATE INDEX IF NOT EXISTS idx_sessions_agent_updated
 CREATE INDEX IF NOT EXISTS idx_sessions_source_key
   ON sessions(source_key);
 
-CREATE TABLE IF NOT EXISTS messages (
-  id TEXT PRIMARY KEY,
-  session_id TEXT NOT NULL,
-  agent_id TEXT NOT NULL,
-  seq INTEGER NOT NULL,
-  role TEXT NOT NULL,
-  message_type TEXT NOT NULL,
-  content TEXT NOT NULL,
-  tool_name TEXT,
-  parent_id TEXT,
-  branch_id TEXT,
-  timestamp TEXT,
-  metadata_json TEXT NOT NULL DEFAULT '{}',
-  FOREIGN KEY (session_id) REFERENCES sessions(id) ON DELETE CASCADE
-);
-
-CREATE INDEX IF NOT EXISTS idx_messages_session_seq
-  ON messages(session_id, seq ASC);
-
-CREATE INDEX IF NOT EXISTS idx_messages_session_branch
-  ON messages(session_id, branch_id, seq ASC);
-
-CREATE VIRTUAL TABLE IF NOT EXISTS messages_fts USING fts5(
+CREATE VIRTUAL TABLE IF NOT EXISTS dialog_fts USING fts5(
   message_id UNINDEXED,
   session_id UNINDEXED,
   agent_id UNINDEXED,
   project_id UNINDEXED,
   role UNINDEXED,
-  message_type UNINDEXED,
+  timestamp UNINDEXED,
+  snippet UNINDEXED,
   title_tokens,
   content_tokens,
   tokenize = 'unicode61'
@@ -93,6 +78,7 @@ CREATE VIRTUAL TABLE IF NOT EXISTS messages_fts USING fts5(
 `;
 
 export const DROP_ALL_TABLES_SQL = `
+DROP TABLE IF EXISTS dialog_fts;
 DROP TABLE IF EXISTS messages_fts;
 DROP TABLE IF EXISTS messages;
 DROP TABLE IF EXISTS sessions;

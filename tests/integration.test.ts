@@ -54,6 +54,15 @@ describe("End-to-end Lazy Sync, Cross-Agent Search, Handoff & STDIO MCP", () => 
             role: "assistant",
             content: [{ type: "output_text", text: "建议采用队列解耦 FFmpeg 渲染节点，并在 VideoPipeline 中做重试。" }]
           }
+        }),
+        JSON.stringify({
+          timestamp: "2026-06-06T10:02:30Z",
+          type: "response_item",
+          payload: {
+            type: "function_call_output",
+            call_id: "c_noisy",
+            output: "VERBOSE_TOOL_RESULT_NOISE_TOKEN_99999"
+          }
         })
       ].join("\n")
     );
@@ -86,6 +95,12 @@ describe("End-to-end Lazy Sync, Cross-Agent Search, Handoff & STDIO MCP", () => 
     });
 
     try {
+      // 0. Verify Schema v3 stores NO `messages` body copy table and drops tool_result noise
+      const tables = runtime.indexDb.db
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'table'")
+        .all() as Array<{ name: string }>;
+      expect(tables.map((t) => t.name)).not.toContain("messages");
+
       // 1. Search in Chinese + camelCase code identifier
       const searchRes = await runtime.search.search({
         query: "视频生成 VideoPipeline",
@@ -96,6 +111,34 @@ describe("End-to-end Lazy Sync, Cross-Agent Search, Handoff & STDIO MCP", () => 
       // Verify secret redaction
       const allContent = searchRes.results.map((r) => r.content).join("\n");
       expect(allContent).not.toContain("supersecret1234567890abcd");
+
+      // Verify tool_result noise is completely excluded from search & live reads
+      const noiseSearch = await runtime.search.search({
+        query: "VERBOSE_TOOL_RESULT_NOISE_TOKEN_99999",
+        projectPath: projectDir
+      });
+      expect(noiseSearch.total_returned).toBe(0);
+
+      // 1b. Live source reading: append a new turn to the original file and read_session immediately sees it
+      fs.appendFileSync(
+        codexFile,
+        "\n" +
+          JSON.stringify({
+            timestamp: "2026-06-06T10:05:00Z",
+            type: "response_item",
+            payload: {
+              type: "message",
+              role: "user",
+              content: [{ type: "input_text", text: "实时追加的最新原始对话轮次" }]
+            }
+          })
+      );
+      const liveRead = await runtime.session.readSession({
+        agent: "codex",
+        sessionId: "c1"
+      });
+      expect(liveRead.messages.some((m) => m.content.includes("实时追加的最新原始对话轮次"))).toBe(true);
+      expect(liveRead.messages.some((m) => m.content.includes("VERBOSE_TOOL_RESULT_NOISE_TOKEN_99999"))).toBe(false);
 
       // 2. Handoff when switching into Claude Code (exclude_agent = 'claude')
       const handoff = await runtime.handoff.getHandoffContext({
