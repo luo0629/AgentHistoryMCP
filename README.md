@@ -14,3 +14,6 @@
 
 ## Status
 Repository initialized. Implementation in progress.
+
+## License
+This project is licensed under the [MIT License](./LICENSE).
