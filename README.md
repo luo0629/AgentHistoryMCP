@@ -135,12 +135,6 @@ command = "npx"
 args = ["-y", "agent-history-mcp"]
 ```
 
-### Pi Coding Agent
-
-```bash
-pi mcp add agent-history --exposure direct --description "Cross-AI Coding Agent session search and handoff" -- npx -y agent-history-mcp
-```
-
 <details>
 <summary>从源码本地构建（开发者模式）</summary>
 
