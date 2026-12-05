@@ -216,7 +216,7 @@ npx -y agent-history-mcp@latest doctor                                     # 一
 npx -y agent-history-mcp@latest sync --full                                # 对超大历史库执行一次全量离线索引
 npx -y agent-history-mcp@latest projects                                   # 查看已聚合的本地项目列表
 npx -y agent-history-mcp@latest search "VideoPipeline 工作流"              # 本地验证中英文 + 代码混合检索
-npx -y agent-history-mcp@latest handoff "D:/Project/Arclight" --exclude claude  # 预览跨工具交接上下文包
+npx -y agent-history-mcp@latest handoff "D:/Project/Verso" --exclude claude  # 预览跨工具交接上下文包
 npx -y agent-history-mcp@latest print-config                               # 打印各客户端即拷即用配置
 ```
 
