@@ -4,6 +4,7 @@
 
 **Unified Local MCP Server for Cross-AI Coding Agent Session Search & Seamless Context Handoff**
 
+[![npm version](https://img.shields.io/npm/v/agent-history-mcp?color=cb3837&logo=npm&logoColor=white)](https://www.npmjs.com/package/agent-history-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.5-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -125,12 +126,21 @@ command = "npx"
 args = ["-y", "agent-history-mcp"]
 ```
 
-### Local Build & Link
+### Pi Coding Agent
+```bash
+pi mcp add agent-history --exposure direct --description "Cross-AI Coding Agent session search and handoff" -- npx -y agent-history-mcp
+```
+
+<details>
+<summary>Build from source (local development)</summary>
+
 ```bash
 git clone https://github.com/luo0629/AgentHistoryMCP.git
 cd AgentHistoryMCP
 npm install && npm run build && npm link
 ```
+
+</details>
 
 ---
 
@@ -150,12 +160,12 @@ npm install && npm run build && npm link
 ## Built-in Diagnostic CLI
 
 ```bash
-agent-history-mcp doctor                                      # Inspect all 15+ local adapters & stats
-agent-history-mcp sync --full                                 # Full index rebuild across all history
-agent-history-mcp projects                                    # List discovered local projects
-agent-history-mcp search "VideoPipeline" --project "/my/app"  # Local search test
-agent-history-mcp handoff "/my/app" --exclude claude          # Preview handoff context pack
-agent-history-mcp print-config                                # Print ready-to-paste client configs
+npx -y agent-history-mcp doctor                                      # Inspect all 15+ local adapters & stats
+npx -y agent-history-mcp sync --full                                 # Full index rebuild across all history
+npx -y agent-history-mcp projects                                    # List discovered local projects
+npx -y agent-history-mcp search "VideoPipeline" --project "/my/app"  # Local search test
+npx -y agent-history-mcp handoff "/my/app" --exclude claude          # Preview handoff context pack
+npx -y agent-history-mcp print-config                                # Print ready-to-paste client configs
 ```
 
 ## License

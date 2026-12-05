@@ -4,6 +4,7 @@
 
 **跨 AI Coding Agent 的统一本地历史检索与无缝上下文交接 MCP Server**
 
+[![npm version](https://img.shields.io/npm/v/agent-history-mcp?color=cb3837&logo=npm&logoColor=white)](https://www.npmjs.com/package/agent-history-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.5-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -134,13 +135,22 @@ command = "npx"
 args = ["-y", "agent-history-mcp"]
 ```
 
-### 本地源码构建与体验
+### Pi Coding Agent
+
+```bash
+pi mcp add agent-history --exposure direct --description "Cross-AI Coding Agent session search and handoff" -- npx -y agent-history-mcp
+```
+
+<details>
+<summary>从源码本地构建（开发者模式）</summary>
 
 ```bash
 git clone https://github.com/luo0629/AgentHistoryMCP.git
 cd AgentHistoryMCP
 npm install && npm run build && npm link
 ```
+
+</details>
 
 ---
 
@@ -162,12 +172,12 @@ npm install && npm run build && npm link
 无参数运行默认启动 **STDIO MCP Server**；传入子命令即可作为本地诊断工具使用：
 
 ```bash
-agent-history-mcp doctor                                     # 一键体检所有 15+ 工具与索引统计
-agent-history-mcp sync --full                                # 对超大历史库执行一次全量离线索引
-agent-history-mcp projects                                   # 查看已聚合的本地项目列表
-agent-history-mcp search "VideoPipeline 工作流"              # 本地验证中英文 + 代码混合检索
-agent-history-mcp handoff "D:/Project/Arclight" --exclude claude  # 预览跨工具交接上下文包
-agent-history-mcp print-config                               # 打印各客户端即拷即用配置
+npx -y agent-history-mcp doctor                                     # 一键体检所有 15+ 工具与索引统计
+npx -y agent-history-mcp sync --full                                # 对超大历史库执行一次全量离线索引
+npx -y agent-history-mcp projects                                   # 查看已聚合的本地项目列表
+npx -y agent-history-mcp search "VideoPipeline 工作流"              # 本地验证中英文 + 代码混合检索
+npx -y agent-history-mcp handoff "D:/Project/Arclight" --exclude claude  # 预览跨工具交接上下文包
+npx -y agent-history-mcp print-config                               # 打印各客户端即拷即用配置
 ```
 
 ---
