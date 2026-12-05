@@ -41,6 +41,17 @@ export function normalizePath(rawPath: string): string {
     p = `${p[1]!.toUpperCase()}:${p.slice(2)}`;
   }
 
+  // Preserve Windows drive paths cleanly even when running tests/tools on Linux/macOS
+  const isWinDrive = /^[a-zA-Z]:[\\/]/.test(p);
+  if (isWinDrive && !IS_WINDOWS) {
+    p = path.win32.normalize(p).replace(/\\/g, "/");
+    p = p[0]!.toUpperCase() + p.slice(1);
+    if (p.length > 3) {
+      p = p.replace(/\/+$/, "");
+    }
+    return p;
+  }
+
   // Try resolving realpath if it exists on disk (handles symlinks and canonical casing)
   try {
     if (fs.existsSync(p)) {
@@ -67,11 +78,11 @@ export function normalizePath(rawPath: string): string {
 }
 
 /**
- * Comparison key for path equality (case-insensitive on Windows).
+ * Comparison key for path equality (case-insensitive on Windows or for Windows drive paths).
  */
 export function pathCompareKey(rawPath: string): string {
   const norm = normalizePath(rawPath);
-  return IS_WINDOWS ? norm.toLowerCase() : norm;
+  return IS_WINDOWS || /^[A-Z]:\//.test(norm) ? norm.toLowerCase() : norm;
 }
 
 /**
