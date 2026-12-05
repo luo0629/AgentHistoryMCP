@@ -28,13 +28,19 @@ export class SessionService {
   }): Promise<{ project_id: string | null; sessions: Session[] }> {
     await this.indexing.sync();
     const projectId = this.projectResolver.resolveQueryProjectId(params.projectPath);
-    const sessions = this.repo.listSessions({
-      projectId,
-      agents: params.agents,
-      sort: params.sort ?? "updated_desc",
-      limit: params.limit ?? 30,
-      offset: params.offset ?? 0
-    });
+    const shouldRedact = this.config.privacy.redactSecrets;
+    const sessions = this.repo
+      .listSessions({
+        projectId,
+        agents: params.agents,
+        sort: params.sort ?? "updated_desc",
+        limit: params.limit ?? 30,
+        offset: params.offset ?? 0
+      })
+      .map((s) => ({
+        ...s,
+        title: s.title ? redactSecrets(s.title, shouldRedact) : s.title
+      }));
     return { project_id: projectId, sessions };
   }
 
@@ -82,13 +88,17 @@ export class SessionService {
       });
 
     const shouldRedact = this.config.privacy.redactSecrets;
+    const redactedSession = {
+      ...session,
+      title: session.title ? redactSecrets(session.title, shouldRedact) : session.title
+    };
     const messages = rawMessages.map((m) => ({
       ...m,
       content: redactSecrets(m.content, shouldRedact)
     }));
 
     return {
-      session,
+      session: redactedSession,
       total_messages: total,
       offset,
       limit,

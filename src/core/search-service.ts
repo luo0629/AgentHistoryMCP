@@ -54,6 +54,9 @@ export class SearchService {
     const shouldRedact = this.config.privacy.redactSecrets;
     const results: SearchHit[] = rawHits.map((hit) => ({
       ...hit,
+      session_title: hit.session_title
+        ? redactSecrets(hit.session_title, shouldRedact)
+        : hit.session_title,
       content: redactSecrets(hit.content, shouldRedact),
       snippet: redactSecrets(hit.snippet, shouldRedact)
     }));

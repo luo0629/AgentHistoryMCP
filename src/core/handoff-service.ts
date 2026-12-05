@@ -124,7 +124,7 @@ export class HandoffService {
         session_id: ses.id,
         native_session_id: ses.native_session_id,
         agent_id: ses.agent_id,
-        title: ses.title,
+        title: ses.title ? redactSecrets(ses.title, shouldRedact) : ses.title,
         created_at: ses.created_at,
         updated_at: ses.updated_at,
         source_path: ses.source_path,
