@@ -4,9 +4,9 @@
   "description": "Unified local MCP server for cross-AI Coding Agent session search and seamless context handoff",
   "author": "Neflibata (luo0629)",
   "license": "MIT",
-  "homepage": "https://github.com/luo0629/AgentHistoryMCP#readme",
+  "homepage": "https://github.com/luo0629/agent-history-mcp#readme",
   "bugs": {
-    "url": "https://github.com/luo0629/AgentHistoryMCP/issues"
+    "url": "https://github.com/luo0629/agent-history-mcp/issues"
   },
   "type": "module",
   "engines": {
@@ -38,7 +38,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/luo0629/AgentHistoryMCP.git"
+    "url": "git+https://github.com/luo0629/agent-history-mcp.git"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

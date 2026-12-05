@@ -1,6 +1,6 @@
 <div align="center">
 
-# AgentHistoryMCP
+# agent-history-mcp
 
 **Unified Local MCP Server for Cross-AI Coding Agent Session Search & Seamless Context Handoff**
 
@@ -15,21 +15,21 @@
 
 <br />
 
-<img src="./assets/demo.gif" alt="AgentHistoryMCP Cross-Agent Handoff Demo" width="100%" />
+<img src="./assets/demo.gif" alt="agent-history-mcp Cross-Agent Handoff Demo" width="100%" />
 
 </div>
 
 ---
 
-## Why AgentHistoryMCP?
+## Why agent-history-mcp?
 
 When switching between AI Coding Agents on the same repository — e.g. designing architecture in **Codex CLI**, then switching to **Claude Code**, **Cursor**, **Gemini CLI**, **Antigravity**, or **Pi** — conversation history stays siloed in incompatible local formats.
 
-**AgentHistoryMCP** provides **one unified, local-first, read-only STDIO MCP server**:
+**agent-history-mcp** provides **one unified, local-first, read-only STDIO MCP server**:
 - Every client connects to the **same 6 read-only MCP tools**.
 - Ask your new agent *"Pick up where I left off on this project in Codex"* and it locates the project's sessions in milliseconds, reads pure user/assistant dialog live from the original files, and hands off a clean, budgeted context pack.
 
-> **Prefer a zero-overhead Agent Skill instead of an always-on MCP server?** Check out the standalone **[AgentHistorySkill](https://github.com/luo0629/AgentHistorySkill)** — bundled as a single zero-dependency script, installable in one command via `npx skills add luo0629/AgentHistorySkill`.
+> **Prefer a zero-overhead Agent Skill instead of an always-on MCP server?** Check out the standalone **[agent-history-skills](https://github.com/luo0629/agent-history-skills)** — bundled as a single zero-dependency script, installable in one command via `npx skills add luo0629/agent-history-skills`.
 
 ---
 
@@ -177,8 +177,8 @@ args = ["-y", "agent-history-mcp@latest"]
 <summary>Build from source (local development)</summary>
 
 ```bash
-git clone https://github.com/luo0629/AgentHistoryMCP.git
-cd AgentHistoryMCP
+git clone https://github.com/luo0629/agent-history-mcp.git
+cd agent-history-mcp
 npm install && npm run build && npm link
 ```
 
@@ -210,15 +210,15 @@ npx -y agent-history-mcp@latest handoff "/my/app" --exclude claude          # Pr
 npx -y agent-history-mcp@latest print-config                                # Print ready-to-paste client configs
 ```
 
-## Related Project: AgentHistorySkill
+## Related Project: agent-history-skills
 
-If you use agents that support the **Agent Skills** standard (Claude Code, Codex CLI, Cursor, Antigravity, Pi, OpenCode, etc.) and prefer **zero always-on MCP tool schema overhead** with a built-in handoff workflow, try the standalone **[AgentHistorySkill](https://github.com/luo0629/AgentHistorySkill)** (single-file zero-dependency engine with isolated storage under `~/.agent-history-skill/`):
+If you use agents that support the **Agent Skills** standard (Claude Code, Codex CLI, Cursor, Antigravity, Pi, OpenCode, etc.) and prefer **zero always-on MCP tool schema overhead** with a built-in handoff workflow, try the standalone **[agent-history-skills](https://github.com/luo0629/agent-history-skills)** (single-file zero-dependency engine with isolated storage under `~/.agent-history-skill/`):
 
 ```bash
-npx skills add luo0629/AgentHistorySkill
+npx skills add luo0629/agent-history-skills
 ```
 
-| When to choose | AgentHistoryMCP (this repo) | [AgentHistorySkill](https://github.com/luo0629/AgentHistorySkill) |
+| When to choose | agent-history-mcp (this repo) | [agent-history-skills](https://github.com/luo0629/agent-history-skills) |
 | :--- | :--- | :--- |
 | **Best for** | Clients without shell access, `readOnlyHint` auto-approval, or MCP-only setups | Progressive disclosure (zero idle context cost) and built-in handoff SOP |
 

@@ -1,6 +1,6 @@
 <div align="center">
 
-# AgentHistoryMCP
+# agent-history-mcp
 
 **跨 AI Coding Agent 的统一本地历史检索与无缝上下文交接 MCP Server**
 
@@ -15,22 +15,22 @@
 
 <br />
 
-<img src="./assets/demo.gif" alt="AgentHistoryMCP Cross-Agent Handoff Demo" width="100%" />
+<img src="./assets/demo.gif" alt="agent-history-mcp Cross-Agent Handoff Demo" width="100%" />
 
 </div>
 
 ---
 
-## 为什么做 AgentHistoryMCP？
+## 为什么做 agent-history-mcp？
 
 当你在一个项目上同时使用多个 AI Coding Agent —— 比如先在 **Codex CLI** 里讨论架构、改完第一轮代码，接着切到 **Claude Code**、**Cursor**、**Gemini CLI**、**Antigravity** 或 **Pi** 继续开发时，每个工具的对话历史都各自锁在私有目录和不同格式里，上下文瞬间断层。
 
-**AgentHistoryMCP** 提供**一个统一、纯本地、只读原始数据的 MCP Server**：
+**agent-history-mcp** 提供**一个统一、纯本地、只读原始数据的 MCP Server**：
 
 - 所有客户端接入**同一套 6 个只读 MCP 工具**，无需为每个工具单独配置同步脚本。
 - 切换工具后只需一句：**“接手我刚才在 Codex 里关于这个项目的工作继续开发”**，当前 Agent 即可毫秒级定位项目关联文件，现场直读最新纯对话，无缝续写。
 
-> **偏好零常驻 MCP 开销的 Skill 形态？** 查看独立项目 **[AgentHistorySkill](https://github.com/luo0629/AgentHistorySkill)** —— 打包为单文件零依赖本地引擎，支持 `npx skills add luo0629/AgentHistorySkill` 一键安装。
+> **偏好零常驻 MCP 开销的 Skill 形态？** 查看独立项目 **[agent-history-skills](https://github.com/luo0629/agent-history-skills)** —— 打包为单文件零依赖本地引擎，支持 `npx skills add luo0629/agent-history-skills` 一键安装。
 
 ---
 
@@ -185,8 +185,8 @@ args = ["-y", "agent-history-mcp@latest"]
 <summary>从源码本地构建（开发者模式）</summary>
 
 ```bash
-git clone https://github.com/luo0629/AgentHistoryMCP.git
-cd AgentHistoryMCP
+git clone https://github.com/luo0629/agent-history-mcp.git
+cd agent-history-mcp
 npm install && npm run build && npm link
 ```
 
@@ -269,15 +269,15 @@ npm run build       # 编译输出 dist/
 npm test            # 运行 25 项单元与真实 STDIO MCP 集成测试
 ```
 
-## 相关项目：AgentHistorySkill
+## 相关项目：agent-history-skills
 
-如果你使用支持 Agent Skills 的工具（如 Claude Code、Codex CLI、Cursor、Antigravity、Pi、OpenCode 等），且希望**平时零常驻工具 Schema 占用**并内置跨工具交接 SOP，可以使用独立发布的 **[AgentHistorySkill](https://github.com/luo0629/AgentHistorySkill)**（单文件自包含引擎，零 `npm install`，数据目录完全独立于 `~/.agent-history-skill/`）：
+如果你使用支持 Agent Skills 的工具（如 Claude Code、Codex CLI、Cursor、Antigravity、Pi、OpenCode 等），且希望**平时零常驻工具 Schema 占用**并内置跨工具交接 SOP，可以使用独立发布的 **[agent-history-skills](https://github.com/luo0629/agent-history-skills)**（单文件自包含引擎，零 `npm install`，数据目录完全独立于 `~/.agent-history-skill/`）：
 
 ```bash
-npx skills add luo0629/AgentHistorySkill
+npx skills add luo0629/agent-history-skills
 ```
 
-| 选型建议 | AgentHistoryMCP（本项目） | [AgentHistorySkill](https://github.com/luo0629/AgentHistorySkill) |
+| 选型建议 | agent-history-mcp（本项目） | [agent-history-skills](https://github.com/luo0629/agent-history-skills) |
 | :--- | :--- | :--- |
 | **适用场景** | 无 Shell 权限、希望 `readOnlyHint` 免终端审批弹窗、或仅支持 MCP 的客户端 | 追求零常驻上下文占用、希望内置交接 SOP 与一键 Skill 分发的工具 |
 
