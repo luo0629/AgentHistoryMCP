@@ -108,32 +108,72 @@
 
 > **环境要求**：Node.js `>= 22.5.0`（内置 `node:sqlite`，零外部数据库与编译工具依赖）
 
-### 通用 JSON MCP 客户端（Cursor / Antigravity / Gemini CLI / Cline / Windsurf）
+### 方式一：CLI 工具一行命令安装（自动拉取最新版本）
+
+```bash
+# Claude Code（全局生效）
+claude mcp add agent-history -s user -- npx -y agent-history-mcp@latest
+
+# Codex CLI（自动写入 ~/.codex/config.toml）
+codex mcp add agent-history -- npx -y agent-history-mcp@latest
+
+# Gemini CLI（全局生效）
+gemini mcp add -s user agent-history -- npx -y agent-history-mcp@latest
+```
+
+### 方式二：通用 `mcpServers` JSON（Cursor / Antigravity / Windsurf / Cline / Roo Code / Kiro / Augment）
+
+将以下片段放入对应工具的 MCP 配置文件即可：
 
 ```json
 {
   "mcpServers": {
     "agent-history": {
       "command": "npx",
-      "args": ["-y", "agent-history-mcp"]
+      "args": ["-y", "agent-history-mcp@latest"]
     }
   }
 }
 ```
 
-### Claude Code CLI
+<details>
+<summary>查看 OpenCode / VS Code / Codex 手动配置文件写法</summary>
 
-```bash
-claude mcp add agent-history -- npx -y agent-history-mcp
+#### OpenCode (`~/.config/opencode/opencode.json`)
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "agent-history": {
+      "type": "local",
+      "command": ["npx", "-y", "agent-history-mcp@latest"],
+      "enabled": true
+    }
+  }
+}
 ```
 
-### Codex CLI (`~/.codex/config.toml`)
+#### VS Code / GitHub Copilot Chat (`.vscode/mcp.json`)
+```json
+{
+  "servers": {
+    "agent-history": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "agent-history-mcp@latest"]
+    }
+  }
+}
+```
 
+#### Codex CLI (`~/.codex/config.toml`)
 ```toml
 [mcp_servers.agent-history]
 command = "npx"
-args = ["-y", "agent-history-mcp"]
+args = ["-y", "agent-history-mcp@latest"]
 ```
+
+</details>
 
 <details>
 <summary>从源码本地构建（开发者模式）</summary>
@@ -166,12 +206,12 @@ npm install && npm run build && npm link
 无参数运行默认启动 **STDIO MCP Server**；传入子命令即可作为本地诊断工具使用：
 
 ```bash
-npx -y agent-history-mcp doctor                                     # 一键体检所有 15+ 工具与索引统计
-npx -y agent-history-mcp sync --full                                # 对超大历史库执行一次全量离线索引
-npx -y agent-history-mcp projects                                   # 查看已聚合的本地项目列表
-npx -y agent-history-mcp search "VideoPipeline 工作流"              # 本地验证中英文 + 代码混合检索
-npx -y agent-history-mcp handoff "D:/Project/Arclight" --exclude claude  # 预览跨工具交接上下文包
-npx -y agent-history-mcp print-config                               # 打印各客户端即拷即用配置
+npx -y agent-history-mcp@latest doctor                                     # 一键体检所有 15+ 工具与索引统计
+npx -y agent-history-mcp@latest sync --full                                # 对超大历史库执行一次全量离线索引
+npx -y agent-history-mcp@latest projects                                   # 查看已聚合的本地项目列表
+npx -y agent-history-mcp@latest search "VideoPipeline 工作流"              # 本地验证中英文 + 代码混合检索
+npx -y agent-history-mcp@latest handoff "D:/Project/Arclight" --exclude claude  # 预览跨工具交接上下文包
+npx -y agent-history-mcp@latest print-config                               # 打印各客户端即拷即用配置
 ```
 
 ---

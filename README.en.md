@@ -100,31 +100,72 @@ Measured on a real Windows developer machine (**1,540 session files** across 6 a
 
 ## Quick Start
 
-> **Requires**: Node.js `>= 22.5.0`
+> **Requires**: Node.js `>= 22.5.0` (uses built-in `node:sqlite`, zero external DB or native compilation)
 
-### Universal JSON MCP Clients (Cursor / Antigravity / Gemini CLI / Cline / Windsurf)
+### CLI One-Line Install (Always Latest)
+
+```bash
+# Claude Code (user-wide)
+claude mcp add agent-history -s user -- npx -y agent-history-mcp@latest
+
+# Codex CLI (writes to ~/.codex/config.toml)
+codex mcp add agent-history -- npx -y agent-history-mcp@latest
+
+# Gemini CLI (user-wide)
+gemini mcp add -s user agent-history -- npx -y agent-history-mcp@latest
+```
+
+### Universal `mcpServers` JSON (Cursor / Antigravity / Windsurf / Cline / Roo Code / Kiro / Augment)
+
 ```json
 {
   "mcpServers": {
     "agent-history": {
       "command": "npx",
-      "args": ["-y", "agent-history-mcp"]
+      "args": ["-y", "agent-history-mcp@latest"]
     }
   }
 }
 ```
 
-### Claude Code CLI
-```bash
-claude mcp add agent-history -- npx -y agent-history-mcp
+<details>
+<summary>OpenCode / VS Code / Codex Manual Configs</summary>
+
+#### OpenCode (`~/.config/opencode/opencode.json`)
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "agent-history": {
+      "type": "local",
+      "command": ["npx", "-y", "agent-history-mcp@latest"],
+      "enabled": true
+    }
+  }
+}
 ```
 
-### Codex CLI (`~/.codex/config.toml`)
+#### VS Code / GitHub Copilot Chat (`.vscode/mcp.json`)
+```json
+{
+  "servers": {
+    "agent-history": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "agent-history-mcp@latest"]
+    }
+  }
+}
+```
+
+#### Codex CLI (`~/.codex/config.toml`)
 ```toml
 [mcp_servers.agent-history]
 command = "npx"
-args = ["-y", "agent-history-mcp"]
+args = ["-y", "agent-history-mcp@latest"]
 ```
+
+</details>
 
 <details>
 <summary>Build from source (local development)</summary>
@@ -155,12 +196,12 @@ npm install && npm run build && npm link
 ## Built-in Diagnostic CLI
 
 ```bash
-npx -y agent-history-mcp doctor                                      # Inspect all 15+ local adapters & stats
-npx -y agent-history-mcp sync --full                                 # Full index rebuild across all history
-npx -y agent-history-mcp projects                                    # List discovered local projects
-npx -y agent-history-mcp search "VideoPipeline" --project "/my/app"  # Local search test
-npx -y agent-history-mcp handoff "/my/app" --exclude claude          # Preview handoff context pack
-npx -y agent-history-mcp print-config                                # Print ready-to-paste client configs
+npx -y agent-history-mcp@latest doctor                                      # Inspect all 15+ local adapters & stats
+npx -y agent-history-mcp@latest sync --full                                 # Full index rebuild across all history
+npx -y agent-history-mcp@latest projects                                    # List discovered local projects
+npx -y agent-history-mcp@latest search "VideoPipeline" --project "/my/app"  # Local search test
+npx -y agent-history-mcp@latest handoff "/my/app" --exclude claude          # Preview handoff context pack
+npx -y agent-history-mcp@latest print-config                                # Print ready-to-paste client configs
 ```
 
 ## License

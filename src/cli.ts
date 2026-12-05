@@ -193,23 +193,47 @@ async function runHandoff(runtime: AgentHistoryRuntime, rest: string[]): Promise
 
 function printClientConfigs(): void {
   const snippet = `
-=== Universal JSON MCP Clients (Cursor / Antigravity / Gemini CLI / Cline / Windsurf) ===
+=== CLI One-Line Install (Always Latest) ===
+# Claude Code
+claude mcp add agent-history -s user -- npx -y agent-history-mcp@latest
+
+# Codex CLI
+codex mcp add agent-history -- npx -y agent-history-mcp@latest
+
+# Gemini CLI
+gemini mcp add -s user agent-history -- npx -y agent-history-mcp@latest
+
+=== Universal JSON (Cursor / Antigravity / Windsurf / Cline / Roo Code / Kiro / Augment) ===
 {
   "mcpServers": {
     "agent-history": {
       "command": "npx",
-      "args": ["-y", "agent-history-mcp"]
+      "args": ["-y", "agent-history-mcp@latest"]
     }
   }
 }
 
-=== Claude Code CLI ===
-claude mcp add agent-history -- npx -y agent-history-mcp
+=== OpenCode (~/.config/opencode/opencode.json) ===
+{
+  "mcp": {
+    "agent-history": {
+      "type": "local",
+      "command": ["npx", "-y", "agent-history-mcp@latest"],
+      "enabled": true
+    }
+  }
+}
 
-=== Codex CLI (~/.codex/config.toml) ===
-[mcp_servers.agent-history]
-command = "npx"
-args = ["-y", "agent-history-mcp"]
+=== VS Code / Copilot Chat (.vscode/mcp.json) ===
+{
+  "servers": {
+    "agent-history": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "agent-history-mcp@latest"]
+    }
+  }
+}
 `.trimStart();
   process.stdout.write(snippet);
 }
