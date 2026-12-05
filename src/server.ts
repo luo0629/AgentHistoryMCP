@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
@@ -6,7 +7,16 @@ import { wrapHistoricalData } from "./utils/redaction.js";
 import { logger } from "./utils/logger.js";
 
 export const SERVER_NAME = "agent-history-mcp";
-export const SERVER_VERSION = "0.1.0";
+export const SERVER_VERSION: string = (() => {
+  try {
+    const pkg = JSON.parse(
+      fs.readFileSync(new URL("../package.json", import.meta.url), "utf8")
+    ) as { version?: string };
+    return pkg.version ?? "0.1.0";
+  } catch {
+    return "0.1.0";
+  }
+})();
 
 const READ_ONLY_ANNOTATIONS = {
   readOnlyHint: true,
