@@ -1,6 +1,6 @@
 {
   "name": "agent-history-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Unified local MCP server for cross-AI Coding Agent session search and seamless context handoff",
   "author": "Neflibata (luo0629)",
   "license": "MIT",
