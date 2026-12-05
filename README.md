@@ -13,6 +13,10 @@
 
 **简体中文** · [English](./README.en.md)
 
+<br />
+
+<img src="./assets/demo.gif" alt="AgentHistoryMCP Cross-Agent Handoff Demo" width="100%" />
+
 </div>
 
 ---
