@@ -281,6 +281,10 @@ npx skills add luo0629/agent-history-skills
 | :--- | :--- | :--- |
 | **适用场景** | 无 Shell 权限、希望 `readOnlyHint` 免终端审批弹窗、或仅支持 MCP 的客户端 | 追求零常驻上下文占用、希望内置交接 SOP 与一键 Skill 分发的工具 |
 
+## 社区与致谢
+
+本项目感谢 **[LINUX DO](https://linux.do/)** 社区的开源分享氛围与佬友们的反馈支持！
+
 ## License
 
 本项目基于 [MIT License](./LICENSE) 开源。

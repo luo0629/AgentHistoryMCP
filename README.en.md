@@ -222,6 +222,10 @@ npx skills add luo0629/agent-history-skills
 | :--- | :--- | :--- |
 | **Best for** | Clients without shell access, `readOnlyHint` auto-approval, or MCP-only setups | Progressive disclosure (zero idle context cost) and built-in handoff SOP |
 
+## Community & Acknowledgments
+
+Special thanks to the **[LINUX DO](https://linux.do/)** community for its open-source spirit, feedback, and support.
+
 ## License
 
 Licensed under the [MIT License](./LICENSE).
